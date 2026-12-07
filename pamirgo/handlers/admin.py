@@ -1,10 +1,12 @@
 from html import escape
+from pathlib import Path
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..backup import send_backup
 from ..i18n import t
 from ..models import Complaint, Parcel, RoadReport, Trip, User
 from ..notify import notify
@@ -123,6 +125,16 @@ async def cmd_ban(message: Message, command: CommandObject, session: AsyncSessio
     if not await set_ban(session, int(arg), banned):
         return await message.answer(t(lang, "adm.not_found"))
     await message.answer(t(lang, "adm.banned" if banned else "adm.unbanned", id=arg))
+
+
+@router.message(Command("backup"))
+async def cmd_backup(message: Message, bot: Bot, lang: str, is_admin: bool,
+                     admin_ids: frozenset[int], db_path: Path | None) -> None:
+    if not is_admin:
+        return
+    if db_path is None:
+        return await message.answer(t(lang, "adm.backup_none"))
+    await send_backup(bot, frozenset({message.from_user.id}), db_path, lang)
 
 
 @router.message(Command("stats"))

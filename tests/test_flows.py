@@ -7,7 +7,9 @@ from datetime import datetime
 import pytest
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import EditMessageText, GetMe, SendMessage, SendPhoto, TelegramMethod
+from aiogram.methods import (
+    EditMessageText, GetMe, SendDocument, SendMessage, SendPhoto, TelegramMethod,
+)
 from aiogram.types import CallbackQuery, Chat, Contact, Message, PhotoSize, Update, User as TgUser
 
 from pamirgo.bot import make_bot, make_dispatcher
@@ -28,7 +30,7 @@ class FakeSession(BaseSession):
         self.calls.append(method)
         if isinstance(method, GetMe):
             return TgUser(id=1, is_bot=True, first_name="bot", username="PamirGoo_bot")
-        if isinstance(method, (SendMessage, EditMessageText, SendPhoto)):
+        if isinstance(method, (SendMessage, EditMessageText, SendPhoto, SendDocument)):
             return Message(message_id=next(self.ids), date=datetime.now(),
                            chat=Chat(id=method.chat_id or 0, type="private"),
                            text=getattr(method, "text", None))

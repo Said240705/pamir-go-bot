@@ -4,6 +4,7 @@ import os
 
 from aiohttp import web
 
+from .backup import backup_loop, sqlite_path
 from .bot import make_bot, make_dispatcher
 from .config import load_config
 from .db import init_db, make_engine, make_sessionmaker
@@ -29,14 +30,20 @@ async def main() -> None:
     engine = make_engine(config.database_url, config.db_connect_args)
     await init_db(engine)
     bot = make_bot(config.bot_token)
-    dp = make_dispatcher(make_sessionmaker(engine), config.admin_ids)
+    db_path = sqlite_path(config.database_url)
+    dp = make_dispatcher(make_sessionmaker(engine), config.admin_ids, db_path)
     health = await start_health_server()
+    backup_task = None
     try:
         me = await bot.get_me()
         logging.info("Бот @%s запущен", me.username)
         await bot.delete_webhook(drop_pending_updates=False)
+        if db_path and config.admin_ids:
+            backup_task = asyncio.create_task(backup_loop(bot, config.admin_ids, db_path))
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
+        if backup_task:
+            backup_task.cancel()
         if health:
             await health.cleanup()
         await bot.session.close()

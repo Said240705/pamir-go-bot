@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
@@ -13,8 +15,9 @@ def make_bot(token: str, **kwargs) -> Bot:
         parse_mode=ParseMode.HTML, link_preview_is_disabled=True), **kwargs)
 
 
-def make_dispatcher(sessionmaker: async_sessionmaker, admin_ids: frozenset[int]) -> Dispatcher:
-    dp = Dispatcher(storage=MemoryStorage(), admin_ids=admin_ids)
+def make_dispatcher(sessionmaker: async_sessionmaker, admin_ids: frozenset[int],
+                    db_path: Path | None = None) -> Dispatcher:
+    dp = Dispatcher(storage=MemoryStorage(), admin_ids=admin_ids, db_path=db_path)
     mw = DbUserMiddleware(sessionmaker, admin_ids)
     dp.message.outer_middleware(mw)
     dp.callback_query.outer_middleware(mw)
