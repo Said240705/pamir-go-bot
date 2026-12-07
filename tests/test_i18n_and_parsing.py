@@ -62,3 +62,25 @@ def test_normalize_db_url():
     assert url == "postgresql+asyncpg://u:p@h:5432/db" and args == {"ssl": "require"}
     url, args = normalize_db_url("sqlite+aiosqlite:///data/bot.db")
     assert url == "sqlite+aiosqlite:///data/bot.db" and args == {}
+
+
+def test_travel_hours():
+    from pamirgo.places import travel_hours
+    assert travel_hours("dushanbe", "khorog") == 14
+    assert travel_hours("khorog", "dushanbe") == 14
+    assert travel_hours("dushanbe", "murgab") == 21
+    assert travel_hours("ishkashim", "murgab") == 10
+    assert travel_hours("khorog", "khorog") is None
+
+
+def test_plural_and_day_label():
+    from datetime import datetime
+    from pamirgo.ui import day_label, plural
+    assert [plural("ru", n, "seat") for n in (1, 2, 5, 11, 21, 22)] == [
+        "1 место", "2 места", "5 мест", "11 мест", "21 место", "22 места"]
+    assert plural("tg", 5, "seat") == "5 ҷой"
+    today = date(2026, 12, 7)  # понедельник
+    assert day_label("ru", datetime(2026, 12, 7, 5), today) == "Сегодня"
+    assert day_label("ru", datetime(2026, 12, 8, 5), today) == "Завтра"
+    assert day_label("ru", datetime(2026, 12, 11, 5), today) == "Пт, 11.12"
+    assert day_label("tg", datetime(2026, 12, 11, 5), today) == "Ҷм, 11.12"

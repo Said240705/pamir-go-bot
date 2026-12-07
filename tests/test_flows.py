@@ -127,10 +127,10 @@ async def create_trip(h):
 
 async def test_start_asks_language_then_menu(h):
     out = await start(h, PASSENGER, "tg")
-    assert any("Амалро" in (c.text or "") for c in out)
+    assert any("Ба куҷо меравем" in (c.text or "") for c in out)
     # повторный /start сразу показывает меню
     out = await h.send(PASSENGER, "/start")
-    assert "Амалро" in out[-1].text
+    assert "Ба куҷо меравем" in out[-1].text
 
 
 async def test_trip_search_book_confirm(h):
@@ -162,6 +162,29 @@ async def test_trip_search_book_confirm(h):
     await h.press(PASSENGER, booking_btn)
     out = await h.press(PASSENGER, "mybc:" + booking_btn.split(":")[1])
     assert any(c.chat_id == DRIVER and "отменил" in c.text for c in out)
+
+
+async def test_home_dashboard_and_road_map(h):
+    trip_id = await create_trip(h)
+    await start(h, PASSENGER)
+    await h.press(PASSENGER, "rd:new")
+    await h.press(PASSENGER, "rn:s:kalaikhumb_rushan")
+    await h.press(PASSENGER, "rn:st:closed")
+    await h.press(PASSENGER, "rn:skip")
+    out = await h.send(PASSENGER, "Сель у Хостава")
+    road = out[-1].text
+    assert "🏙 <b>Душанбе</b>" in road and "🏔 <b>Хорог</b>" in road
+    assert "┃ 🔴 закрыто" in road and "Сель у Хостава" in road
+    assert "❔" in road  # другие участки без данных
+
+    out = await h.send(PASSENGER, "/start")
+    home = out[-1].text
+    assert "Поездок на неделю: <b>1</b>" in home
+    assert "🔴 1" in home and "Закрыто: Калаи-Хумб – Рушан" in home
+
+    out = await h.press(PASSENGER, f"tr:{trip_id}")
+    assert "Душанбе ━━▶ Хорог" in out[-1].text and "~14 ч" in out[-1].text
+    assert "🆕 новый водитель" in out[-1].text and "3 места" in out[-1].text
 
 
 async def test_menu_button_interrupts_form(h):

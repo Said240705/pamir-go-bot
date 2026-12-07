@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..i18n import all_variants, t
 from ..models import Trip, User
 from ..places import PLACES
-from ..services import MAX_SEATS, count_parcels_on_route, create_trip
+from ..services import MAX_SEATS, count_driver_trips, count_parcels_on_route, create_trip
 from ..timeutil import local_now
 from ..ui import TEXT_INPUT, btn, cancel_row, kb, main_menu, numbers_kb, places_kb, trip_card, yes_no_kb
 from .common import show
@@ -234,7 +234,8 @@ def preview_trip(data: dict, user: User) -> Trip:
 
 
 @router.message(TripForm.phone, F.contact | TEXT_INPUT)
-async def got_phone(message: Message, state: FSMContext, user: User, lang: str) -> None:
+async def got_phone(message: Message, state: FSMContext, session: AsyncSession,
+                    user: User, lang: str) -> None:
     if message.contact:
         if message.contact.user_id not in (None, message.from_user.id):
             return await message.answer(t(lang, "tc.phone_bad"))
@@ -249,8 +250,10 @@ async def got_phone(message: Message, state: FSMContext, user: User, lang: str) 
     data = await state.get_data()
     # возвращаем главное меню вместо клавиатуры с телефоном
     await message.answer("👌", reply_markup=main_menu(lang))
+    trips_before = await count_driver_trips(session, user.id)
+    card = trip_card(lang, preview_trip(data, user), driver_name=user.name, driver_trips=trips_before + 1)
     await message.answer(
-        t(lang, "tc.preview", card=trip_card(lang, preview_trip(data, user))),
+        t(lang, "tc.preview", card=card),
         reply_markup=kb([[btn(t(lang, "btn.publish"), "tc:pub")],
                          [btn(t(lang, "btn.restart"), "tc:re"), btn(t(lang, "btn.cancel"), "x")]]),
     )
@@ -274,7 +277,9 @@ async def publish(cb: CallbackQuery, state: FSMContext, session: AsyncSession,
         seats=data["seats"], price=data["price"], currency=user.currency,
         takes_parcels=data["parcels"], phone=data["phone"],
     )
-    text = t(lang, "tc.published") + "\n\n" + trip_card(lang, trip)
+    card = trip_card(lang, trip, driver_name=user.name,
+                     driver_trips=await count_driver_trips(session, user.id))
+    text = t(lang, "tc.published") + "\n\n" + card
     markup = None
     if trip.takes_parcels:
         n = await count_parcels_on_route(session, trip.from_place, trip.to_place, local_now().date())

@@ -1,3 +1,6 @@
+import random
+from html import escape
+
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
@@ -7,7 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..i18n import LANGUAGES, all_variants, t
 from ..models import User
-from ..places import CURRENCIES
+from ..places import CURRENCIES, ROAD_EMOJI, ROAD_STATUSES
+from ..services import count_open_parcels, count_upcoming_trips, is_stale, latest_reports
+from ..timeutil import local_now
 from ..ui import btn, kb, main_menu
 
 router = Router(name="common")
@@ -37,17 +42,50 @@ def lang_kb() -> InlineKeyboardMarkup:
                 for code, texts in LANGUAGES.items()]])
 
 
-async def send_menu(message: Message, lang: str) -> None:
-    await message.answer(t(lang, "start.menu"), reply_markup=main_menu(lang))
+def greeting_key(hour: int) -> str:
+    if 5 <= hour < 11:
+        return "greet.morning"
+    if 11 <= hour < 17:
+        return "greet.day"
+    if 17 <= hour < 23:
+        return "greet.evening"
+    return "greet.night"
+
+
+async def home_text(session: AsyncSession, user: User, lang: str) -> str:
+    now = local_now()
+    latest = await latest_reports(session)
+    fresh = [r for r in latest.values() if not is_stale(r, now)]
+    if fresh:
+        counts = {s: sum(r.status == s for r in fresh) for s in ROAD_STATUSES}
+        road = " · ".join(f"{ROAD_EMOJI[s]} {counts[s]}" for s in ROAD_STATUSES if counts[s])
+    else:
+        road = t(lang, "home.road_none")
+    closed = [t(lang, f"seg.{r.segment}") for r in fresh if r.status == "closed"]
+    return t(
+        lang, "home",
+        greeting=t(lang, greeting_key(now.hour)),
+        name=escape((user.name or "").split(" ")[0] or "👋"),
+        trips=await count_upcoming_trips(session, now),
+        parcels=await count_open_parcels(session, now.date()),
+        road=road,
+        closed=t(lang, "home.closed", segs=", ".join(closed)) if closed else "",
+        tip=t(lang, f"tip.{random.randint(1, 3)}"),
+    )
+
+
+async def send_menu(message: Message, session: AsyncSession, user: User, lang: str) -> None:
+    await message.answer(await home_text(session, user, lang), reply_markup=main_menu(lang))
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, state: FSMContext, user: User, lang: str) -> None:
+async def cmd_start(message: Message, state: FSMContext, session: AsyncSession,
+                    user: User, lang: str) -> None:
     await state.clear()
     if user.lang is None:
         await message.answer(t(lang, "lang.choose"), reply_markup=lang_kb())
         return
-    await send_menu(message, lang)
+    await send_menu(message, session, user, lang)
 
 
 @router.message(Command("lang"))
@@ -57,7 +95,7 @@ async def cmd_lang(message: Message, state: FSMContext) -> None:
 
 
 @router.callback_query(F.data.startswith("lang:"))
-async def cb_lang(cb: CallbackQuery, user: User) -> None:
+async def cb_lang(cb: CallbackQuery, session: AsyncSession, user: User) -> None:
     code = cb.data.split(":", 1)[1]
     if code not in LANGUAGES:
         await cb.answer()
@@ -68,7 +106,7 @@ async def cb_lang(cb: CallbackQuery, user: User) -> None:
         await cb.message.delete()
     except TelegramBadRequest:
         pass
-    await send_menu(cb.message, code)
+    await send_menu(cb.message, session, user, code)
 
 
 @router.message(Command("help"))

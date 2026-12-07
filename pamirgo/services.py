@@ -134,6 +134,19 @@ async def cancel_trip(session: AsyncSession, trip_id: int, driver_id: int) -> tu
     return trip, bookings
 
 
+async def count_upcoming_trips(session: AsyncSession, now: datetime, days: int = 7) -> int:
+    q = (select(func.count(Trip.id)).join(User, User.id == Trip.driver_id)
+         .where(Trip.status == "active", Trip.seats_free > 0, Trip.depart_at >= now,
+                Trip.depart_at < now + timedelta(days=days), User.is_banned.is_(False)))
+    return await session.scalar(q) or 0
+
+
+async def count_driver_trips(session: AsyncSession, driver_id: int) -> int:
+    """Сколько поездок водитель опубликовал (кроме удалённых модератором)."""
+    q = select(func.count(Trip.id)).where(Trip.driver_id == driver_id, Trip.status != "deleted")
+    return await session.scalar(q) or 0
+
+
 # ---------- брони ----------
 
 async def request_booking(
@@ -313,6 +326,12 @@ async def parcels_on_route(session: AsyncSession, from_place: str, to_place: str
 async def count_parcels_on_route(session: AsyncSession, from_place: str, to_place: str, today: date) -> int:
     sub = _open_parcels(from_place, to_place, today).subquery()
     return await session.scalar(select(func.count()).select_from(sub)) or 0
+
+
+async def count_open_parcels(session: AsyncSession, today: date) -> int:
+    q = (select(func.count(Parcel.id)).join(User, User.id == Parcel.sender_id)
+         .where(Parcel.status == "open", Parcel.until_date >= today, User.is_banned.is_(False)))
+    return await session.scalar(q) or 0
 
 
 async def my_parcels(session: AsyncSession, sender_id: int, today: date) -> list[Parcel]:

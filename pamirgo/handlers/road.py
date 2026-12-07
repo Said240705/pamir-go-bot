@@ -8,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..i18n import all_variants, t
 from ..models import RoadReport, User
-from ..places import NODATA_EMOJI, ROAD_EMOJI, ROAD_STATUSES, SEGMENTS, STALE_EMOJI
+from ..places import (
+    MAIN_ROUTE, MAIN_SEGMENTS, NODATA_EMOJI, OTHER_SEGMENTS, ROAD_EMOJI, ROAD_STATUSES, ROUTE_ICONS,
+    SEGMENTS, STALE_EMOJI,
+)
 from ..services import ServiceError, add_report, is_stale, latest_reports, segment_reports
 from ..timeutil import local_now
 from ..ui import TEXT_INPUT, ago, btn, cancel_row, kb, report_status
@@ -24,24 +27,41 @@ class ReportForm(StatesGroup):
     comment = State()
 
 
+def segment_state(lang: str, r: RoadReport | None, now) -> tuple[str, str]:
+    """(эмодзи, короткий текст) для участка."""
+    if r is None:
+        return NODATA_EMOJI, t(lang, "road.nodata")
+    if is_stale(r, now):
+        return STALE_EMOJI, t(lang, "road.stale")
+    text = f"{t(lang, f'road.word.{r.status}')} · {ago(lang, r.created_at, now)}"
+    if r.comment:
+        comment = r.comment if len(r.comment) <= 32 else r.comment[:31] + "…"
+        text += f" · {escape(comment)}"
+    return ROAD_EMOJI[r.status], text
+
+
 async def overview(session: AsyncSession, lang: str):
+    """Карта основного тракта + список остальных участков."""
     now = local_now()
     latest = await latest_reports(session)
-    lines = [t(lang, "road.title"), ""]
+    lines = [t(lang, "road.map_title"), ""]
+    for i, p in enumerate(MAIN_ROUTE):
+        lines.append(f"{ROUTE_ICONS.get(p, '🏘')} <b>{t(lang, f'place.{p}')}</b>")
+        if i < len(MAIN_SEGMENTS):
+            emoji, text = segment_state(lang, latest.get(MAIN_SEGMENTS[i]), now)
+            lines.append(f"   ┃ {emoji} {text}")
+    lines += ["", t(lang, "road.others")]
+    for seg in OTHER_SEGMENTS:
+        emoji, text = segment_state(lang, latest.get(seg), now)
+        lines.append(t(lang, "road.line", emoji=emoji, seg=t(lang, f"seg.{seg}"), when=text))
+    lines += ["", f"<i>{t(lang, 'road.hint')}</i>"]
+
     rows = []
     for seg in SEGMENTS:
-        r = latest.get(seg)
-        if r is None:
-            emoji, when = NODATA_EMOJI, t(lang, "road.nodata")
-        elif is_stale(r, now):
-            emoji, when = STALE_EMOJI, t(lang, "road.stale")
-        else:
-            emoji, when = ROAD_EMOJI[r.status], ago(lang, r.created_at, now)
-        name = t(lang, f"seg.{seg}")
-        lines.append(t(lang, "road.line", emoji=emoji, seg=name, when=when))
-        rows.append([btn(f"{emoji} {name}", f"rd:s:{seg}")])
-    rows.append([btn(t(lang, "btn.report"), "rd:new")])
-    return "\n".join(lines), kb(rows)
+        emoji, _ = segment_state(lang, latest.get(seg), now)
+        rows.append(btn(f"{emoji} {t(lang, f'seg.{seg}')}", f"rd:s:{seg}"))
+    keyboard = [[b] for b in rows] + [[btn(t(lang, "btn.report"), "rd:new")]]
+    return "\n".join(lines), kb(keyboard)
 
 
 @router.message(F.text.in_(all_variants("btn.road")))

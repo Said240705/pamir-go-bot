@@ -10,11 +10,11 @@ from ..models import Trip, User
 from ..notify import notify
 from ..places import PLACES
 from ..services import (
-    ServiceError, confirm_booking, reject_booking, request_booking, search_trips,
+    ServiceError, confirm_booking, count_driver_trips, reject_booking, request_booking, search_trips,
 )
 from ..timeutil import local_now
 from ..ui import (
-    btn, cancel_row, fmt_date, fmt_time, kb, numbers_kb, place, places_kb, trip_button_text,
+    btn, cancel_row, day_label, fmt_date, fmt_time, kb, numbers_kb, place, places_kb, trip_button_text,
     trip_card, user_link,
 )
 from .common import show
@@ -87,10 +87,13 @@ async def trip_details(cb: CallbackQuery, state: FSMContext, session: AsyncSessi
     if trip is None or trip.status != "active":
         return await cb.answer(t(lang, "bk.err.not_found"), show_alert=True)
     offset = (await state.get_data()).get("s_offset", 0)
+    driver = await session.get(User, trip.driver_id)
+    card = trip_card(lang, trip, driver_name=driver.name,
+                     driver_trips=await count_driver_trips(session, driver.id))
     rows = [[btn(t(lang, "btn.book"), f"bk:{trip.id}")],
             [btn(t(lang, "btn.complain"), f"cm:trip:{trip.id}")],
             [btn(t(lang, "btn.back"), f"fs:pg:{offset}")]]
-    await show(cb, trip_card(lang, trip), kb(rows))
+    await show(cb, card, kb(rows))
 
 
 @router.callback_query(F.data.startswith("bk:"))
@@ -131,7 +134,7 @@ async def accept(cb: CallbackQuery, session: AsyncSession, bot: Bot, user: User,
     await notify(
         bot, passenger.id,
         t(pl, "bk.confirmed_passenger", frm=place(pl, trip.from_place), to=place(pl, trip.to_place),
-          date=fmt_date(trip.depart_at), time=fmt_time(trip.depart_at), car=escape(trip.car),
+          date=day_label(pl, trip.depart_at), time=fmt_time(trip.depart_at), car=escape(trip.car),
           phone=trip.phone, who=user_link(user)),
     )
     await show(cb, t(lang, "bk.confirmed_driver", who=user_link(passenger), seats=booking.seats,
