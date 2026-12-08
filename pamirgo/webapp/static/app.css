@@ -285,3 +285,22 @@ h2 { font-size: 20px; letter-spacing: -.3px; margin: 26px 16px 12px; }
 .mini.ghost { background: var(--brand-soft); color: var(--brand-ink); padding: 0; }
 .form .stepper button { background: var(--card); border: 1.5px solid var(--line); }
 .hello { text-wrap: balance; }
+
+/* ---------- рейтинг и отзывы ---------- */
+.rating { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  background: rgba(245, 180, 0, .14); color: #B07A00; white-space: nowrap; }
+.dark .rating { color: #F5C542; }
+.rating.new { background: var(--brand-soft); color: var(--brand-ink); }
+.reviews { margin-top: 12px; display: grid; gap: 8px; }
+.review { font-size: 14px; line-height: 1.35; padding: 10px 12px; border-radius: 12px; background: var(--bg, rgba(0,0,0,.04)); }
+.review .stars { display: block; color: #F5B400; letter-spacing: 1px; font-size: 13px; margin-bottom: 2px; }
+.review .stars i { font-style: normal; opacity: .25; }
+.rvbanner { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); text-align: left; margin-top: 14px; }
+.rvbanner .big { font-size: 26px; }
+.rvbanner .grow { display: flex; flex-direction: column; gap: 2px; }
+.starpick { display: flex; gap: 6px; }
+.starpick button { flex: 1; font-size: 30px; line-height: 1; padding: 8px 0; border-radius: 12px; color: var(--line, #ccd); background: var(--bg, rgba(0,0,0,.04)); }
+.starpick button.on { color: #F5B400; }
+.starpick.off { opacity: .45; }
+.rvcard textarea { width: 100%; margin: 12px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; resize: none; box-sizing: border-box; }
+.acts .mini.ghost + .mini.ghost { margin-left: 6px; }

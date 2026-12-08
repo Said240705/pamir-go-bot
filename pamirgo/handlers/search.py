@@ -4,11 +4,13 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..events import booking_confirmed, booking_rejected, booking_requested
+from ..links import app_kb
 from ..i18n import all_variants, t
 from ..models import Trip, User
 from ..places import PLACES
 from ..services import (
-    ServiceError, confirm_booking, count_driver_trips, reject_booking, request_booking, search_trips,
+    ServiceError, confirm_booking, count_driver_trips, is_registered, reject_booking, request_booking,
+    search_trips,
 )
 from ..timeutil import local_now
 from ..ui import (
@@ -104,6 +106,8 @@ async def choose_seats(cb: CallbackQuery, session: AsyncSession, lang: str) -> N
 @router.callback_query(F.data.startswith("bks:"))
 async def book(cb: CallbackQuery, session: AsyncSession, bot: Bot, user: User, lang: str) -> None:
     _, trip_id, seats = cb.data.split(":")
+    if not await is_registered(session, user.id):  # бронируют только с подтверждённым номером и именем
+        return await show(cb, t(lang, "bk.register_first"), app_kb(t(lang, "btn.register"), trip=trip_id))
     try:
         booking, trip = await request_booking(session, int(trip_id), user.id, int(seats), local_now())
     except ServiceError as e:

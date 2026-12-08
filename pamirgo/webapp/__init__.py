@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from .api import BOT, SESSIONMAKER, TOKEN, auth_middleware, setup_routes
 from .api_account import setup_account_routes
+from .api_social import setup_social_routes
 
 STATIC = Path(__file__).parent / "static"
 
@@ -39,6 +40,7 @@ def make_webapp(sessionmaker: async_sessionmaker, bot: Bot, bot_token: str) -> w
     app[BOT], app[TOKEN], app[SESSIONMAKER] = bot, bot_token, sessionmaker
     setup_routes(app)
     setup_account_routes(app)
+    setup_social_routes(app)
     app.router.add_get("/", index)
     app.router.add_get("/healthz", health)
     app.router.add_static("/static/", STATIC)

@@ -7,14 +7,16 @@ from aiogram import Bot
 from aiohttp import web
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ..events import booking_cancelled, booking_requested
+from ..community import pending_reviews, ratings, recent_reviews
+from ..events import booking_cancelled, booking_requested, rating_text
 from ..handlers.common import greeting_key
 from ..i18n import DEFAULT_LANG, LANGUAGES, t
-from ..models import Account, DriverProfile, Trip, User
+from ..models import Account, DriverProfile, Identity, Trip, User
 from ..places import MAIN_ROUTE, MAIN_SEGMENTS, OTHER_SEGMENTS, PLACES, SEGMENTS, travel_hours
 from ..services import (
     MAX_SEATS, ServiceError, active_booking, get_or_create_user, cancel_booking, count_driver_trips, count_open_parcels,
-    count_upcoming_trips, driver_ready, driver_trips, is_stale, latest_reports, passenger_bookings,
+    count_upcoming_trips, driver_ready, driver_trips, full_name, is_registered, is_stale, latest_reports,
+    passenger_bookings, person_ready, registration, short_name,
     request_booking, search_trips, segment_reports, trip_bookings, upcoming_trips,
 )
 from ..timeutil import local_now
@@ -73,6 +75,16 @@ def trip_json(lang: str, trip: Trip, today) -> dict:
     }
 
 
+def rating_json(lang: str, r) -> dict:
+    return {"text": rating_text(lang, r), **r.as_json()}
+
+
+async def trips_json(session: AsyncSession, lang: str, trips: list[Trip], today) -> list[dict]:
+    """Карточки поездок с рейтингом водителя — одним запросом на всех водителей."""
+    rs = await ratings(session, [tr.driver_id for tr in trips], "driver")
+    return [{**trip_json(lang, tr, today), "rating": rating_json(lang, rs[tr.driver_id])} for tr in trips]
+
+
 def road_json(lang: str, latest: dict, now: datetime) -> dict:
     out = {}
     for seg in SEGMENTS:
@@ -93,14 +105,16 @@ def experience(lang: str, profile: DriverProfile | None, today) -> str | None:
 
 
 async def account_json(session: AsyncSession, user: User) -> dict:
-    account = await session.get(Account, user.id)
-    profile = await session.get(DriverProfile, user.id)
+    account, identity, profile = await registration(session, user.id)
     role = (account.role or None) if account else None
-    if role == "driver" and not driver_ready(account, profile):
-        role = None  # недозаполненный водитель (старые версии) — снова выбирает роль
+    if not person_ready(account, identity) or (role == "driver" and not driver_ready(account, identity, profile)):
+        role = None  # регистрация не закончена (или аккаунт из старой версии) — снова выбирает роль
     return {
         "registered": role in ("passenger", "driver"),
         "role": role,
+        "name": None if identity is None else {"first": identity.first_name, "last": identity.last_name},
+        "rating": {role_: rating_json(user.lang or DEFAULT_LANG, (await ratings(session, [user.id], role_))[user.id])
+                   for role_ in ("passenger", "driver")},
         "phone_verified": bool(account and account.phone_verified),
         "phone": user.phone if account and account.phone_verified else None,
         "driver": None if profile is None else {
@@ -135,7 +149,8 @@ async def bootstrap(request: web.Request) -> web.Response:
         "road": road_json(lang, await latest_reports(session), now),
         "stats": {"trips": await count_upcoming_trips(session, now),
                   "parcels": await count_open_parcels(session, now.date())},
-        "upcoming": [trip_json(lang, tr, now.date()) for tr in await upcoming_trips(session, now)],
+        "upcoming": await trips_json(session, lang, await upcoming_trips(session, now), now.date()),
+        "to_review": len(await pending_reviews(session, user.id, now)),
     })
 
 
@@ -149,7 +164,7 @@ async def trips(request: web.Request) -> web.Response:
     now = local_now()
     found = await search_trips(request[SESSION], frm, to, now, days, limit=PAGE + 1, offset=offset)
     return web.json_response({
-        "trips": [trip_json(request[LANG], tr, now.date()) for tr in found[:PAGE]],
+        "trips": await trips_json(request[SESSION], request[LANG], found[:PAGE], now.date()),
         "more": len(found) > PAGE,
     })
 
@@ -171,15 +186,21 @@ async def trip_detail(request: web.Request) -> web.Response:
     booking = await active_booking(session, trip.id, user.id)
     profile = await session.get(DriverProfile, driver.id)
     account = await session.get(Account, driver.id)
+    identity = await session.get(Identity, driver.id)
     today = local_now().date()
     confirmed = booking is not None and booking.status == "confirmed"
+    rs = await ratings(session, [driver.id], "driver")
     data = trip_json(lang, trip, today)
     data.update({
         "car": trip.car, "seats_total": trip.seats_total, "own": trip.driver_id == user.id,
-        "driver": {"name": (driver.name or "—").split(" ")[0], "trips": n,
+        "driver": {"name": full_name(identity, driver) if confirmed or trip.driver_id == user.id
+                   else short_name(identity, driver), "trips": n,
                    "badge": t(lang, "app.driver_new") if n < 2 else plural(lang, n, "trip"),
                    "verified": bool(account and account.phone_verified),
-                   "experience": experience(lang, profile, today)},
+                   "experience": experience(lang, profile, today),
+                   "rating": rating_json(lang, rs[driver.id]),
+                   "reviews": [{"stars": r.stars, "text": r.text}
+                               for r in await recent_reviews(session, driver.id, "driver", 3)]},
         "booking": None if booking is None else {
             "id": booking.id, "status": booking.status, "seats": booking.seats,
             # телефон и госномер водителя — только после подтверждения брони
@@ -192,6 +213,8 @@ async def trip_detail(request: web.Request) -> web.Response:
 async def book(request: web.Request) -> web.Response:
     session, user = request[SESSION], request[USER]
     trip = await get_trip(request, request.match_info["id"])
+    if not await is_registered(session, user.id):
+        raise _json_error("register_required", 403)
     try:
         seats = int((await request.json()).get("seats", 0))
     except (ValueError, TypeError, AttributeError):

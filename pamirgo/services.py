@@ -4,12 +4,16 @@
 Ошибки возвращаются строковыми кодами, которые переводятся в i18n.
 """
 
+import re
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import Account, Booking, Complaint, DriverProfile, Parcel, ParcelOffer, RoadReport, Trip, User
+from .models import (
+    Account, Booking, Complaint, DriverProfile, Identity, Parcel, ParcelOffer, RoadReport, Trip, User,
+)
+from .timeutil import local_now
 
 REPORT_COOLDOWN = timedelta(minutes=30)
 REPORT_STALE_AFTER = timedelta(hours=24)
@@ -507,9 +511,64 @@ async def get_account(session: AsyncSession, user_id: int) -> Account | None:
 ROLE_NONE = ""  # аккаунт есть (например, номер уже подтверждён), но роль ещё не выбрана
 
 
-def driver_ready(account: Account | None, profile: DriverProfile | None) -> bool:
-    """Водителем становятся только после обоих шагов: номер подтверждён и профиль машины заполнен."""
-    return bool(account and account.phone_verified and profile is not None)
+def person_ready(account: Account | None, identity: Identity | None) -> bool:
+    """Зарегистрирован любой пользователь: номер подтверждён и указаны настоящие имя и фамилия."""
+    return bool(account and account.phone_verified and identity is not None)
+
+
+def driver_ready(account: Account | None, identity: Identity | None, profile: DriverProfile | None) -> bool:
+    """Водителем становятся только после всех шагов: номер, имя и машина."""
+    return person_ready(account, identity) and profile is not None
+
+
+async def registration(session: AsyncSession, user_id: int
+                       ) -> tuple[Account | None, Identity | None, DriverProfile | None]:
+    return (await session.get(Account, user_id), await session.get(Identity, user_id),
+            await session.get(DriverProfile, user_id))
+
+
+async def is_registered(session: AsyncSession, user_id: int) -> bool:
+    account, identity, _ = await registration(session, user_id)
+    return person_ready(account, identity)
+
+
+NAME_RE = re.compile(r"^[^\W\d_]+(?:[ '’-][^\W\d_]+)*$")
+
+
+def clean_name(value: str) -> str:
+    value = " ".join(str(value).split())
+    return value[:1].upper() + value[1:]
+
+
+async def save_identity(session: AsyncSession, user_id: int, first_name: str, last_name: str) -> Identity:
+    """Имя и фамилия — только буквы (любой алфавит), дефис и апостроф, 2–32 символа."""
+    account = await session.get(Account, user_id)
+    if account is None or not account.phone_verified:
+        raise ServiceError("phone_required")
+    first, last = clean_name(first_name), clean_name(last_name)
+    for v in (first, last):
+        if not 2 <= len(v) <= 32 or not NAME_RE.match(v):
+            raise ServiceError("bad_name")
+    identity = await session.get(Identity, user_id)
+    if identity is None:
+        identity = Identity(user_id=user_id, first_name=first, last_name=last)
+        session.add(identity)
+    else:
+        identity.first_name, identity.last_name = first, last
+        identity.updated_at = local_now()
+    await session.flush()
+    return identity
+
+
+def short_name(identity: Identity | None, user: User) -> str:
+    """«Давлат Ш.» — до подтверждения брони. Без регистрации — первое слово имени из Telegram."""
+    if identity is None:
+        return (user.name or "—").split(" ")[0]
+    return f"{identity.first_name} {identity.last_name[:1]}."
+
+
+def full_name(identity: Identity | None, user: User) -> str:
+    return f"{identity.first_name} {identity.last_name}" if identity else (user.name or "—")
 
 
 async def register(session: AsyncSession, user_id: int, role: str) -> Account:
@@ -517,8 +576,10 @@ async def register(session: AsyncSession, user_id: int, role: str) -> Account:
     Режим водителя включается только после регистрации водителя (номер + машина)."""
     if role not in ("passenger", "driver"):
         raise ServiceError("bad_role")
-    account = await session.get(Account, user_id)
-    if role == "driver" and not driver_ready(account, await session.get(DriverProfile, user_id)):
+    account, identity, profile = await registration(session, user_id)
+    if not person_ready(account, identity):
+        raise ServiceError("register_required")
+    if role == "driver" and not driver_ready(account, identity, profile):
         raise ServiceError("driver_incomplete")
     if account is None:
         account = Account(user_id=user_id, role=role)
@@ -542,9 +603,9 @@ async def verify_phone(session: AsyncSession, user: User, phone: str) -> Account
 
 async def save_driver_profile(session: AsyncSession, user_id: int, *, car_model: str, car_color: str,
                               plate: str, seats: int, license_year: int, today: date) -> DriverProfile:
-    account = await session.get(Account, user_id)
-    if account is None or not account.phone_verified:
-        raise ServiceError("phone_required")
+    account, identity, _ = await registration(session, user_id)
+    if not person_ready(account, identity):
+        raise ServiceError("register_required")
     car_model, car_color = car_model.strip()[:48], car_color.strip()[:24]
     plate = " ".join(plate.upper().split())[:16]
     if not car_model or not car_color or len(plate) < 4:

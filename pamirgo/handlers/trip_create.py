@@ -10,6 +10,7 @@ from aiogram.types import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..events import trip_published
 from ..i18n import all_variants, t
 from ..models import Trip, User
 from ..places import PLACES
@@ -284,6 +285,7 @@ async def publish(cb: CallbackQuery, state: FSMContext, session: AsyncSession,
         seats=data["seats"], price=data["price"], currency=user.currency,
         takes_parcels=data["parcels"], phone=data["phone"],
     )
+    await trip_published(cb.bot, session, trip)
     card = trip_card(lang, trip, driver_name=user.name,
                      driver_trips=await count_driver_trips(session, user.id))
     text = t(lang, "tc.published") + "\n\n" + card

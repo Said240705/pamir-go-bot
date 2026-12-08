@@ -138,9 +138,28 @@ async def test_start_asks_language_then_menu(h):
     assert "Ба куҷо меравем" in out[-1].text
 
 
+async def register_user(h, uid, first="Саид", last="Мамадбеков"):
+    """Регистрация, как в приложении: подтверждённый номер + имя и фамилия."""
+    from pamirgo.models import User
+    from pamirgo.services import register, save_identity, verify_phone
+    async with h.sessionmaker() as s, s.begin():
+        await verify_phone(s, await s.get(User, uid), f"+99290000{uid:04d}")
+        await save_identity(s, uid, first, last)
+        await register(s, uid, "passenger")
+
+
+async def test_unregistered_cannot_book_in_bot(h):
+    trip_id = await create_trip(h)
+    await start(h, PASSENGER)
+    out = await h.press(PASSENGER, f"bks:{trip_id}:1")
+    assert "регистрац" in out[-1].text.lower()
+    assert not [c for c in out if c.chat_id == DRIVER]
+
+
 async def test_trip_search_book_confirm(h):
     trip_id = await create_trip(h)
     await start(h, PASSENGER)
+    await register_user(h, PASSENGER)
 
     await h.send(PASSENGER, "🔍 Найти поездку")
     await h.press(PASSENGER, "fs:f:dushanbe")
@@ -160,6 +179,14 @@ async def test_trip_search_book_confirm(h):
     to_passenger = [c for c in out if c.chat_id == PASSENGER]
     assert "+992931234567" in to_passenger[0].text
     assert "Осталось мест: 1" in out[-1].text
+    assert "Саид М." in to_driver[0].text and "Новый" in to_driver[0].text  # имя без фамилии + рейтинг
+
+    # кнопки под напоминанием: «Еду» ничего не меняет, «Отменить» — отменяет и сообщает водителю
+    bid = accept.split(":")[1]
+    out = await h.press(PASSENGER, f"rm:ok:{bid}")
+    assert not [c for c in out if getattr(c, "chat_id", None) == DRIVER]
+    out = await h.press(DRIVER, f"rm:no:{bid}")      # чужая бронь
+    assert not [c for c in out if getattr(c, "chat_id", None) == PASSENGER]
 
     # пассажир отменяет — водитель получает уведомление
     await h.press(PASSENGER, "my:b")

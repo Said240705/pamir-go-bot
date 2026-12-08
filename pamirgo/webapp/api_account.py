@@ -4,17 +4,19 @@ from datetime import datetime
 
 from aiohttp import web
 
-from ..events import booking_confirmed, booking_rejected, trip_cancelled
+from ..events import booking_confirmed, booking_rejected, trip_cancelled, trip_published
 from ..handlers.trip_create import normalize_phone
 from ..i18n import LANGUAGES
-from ..models import Account, DriverProfile, Trip
+from ..models import Account, Identity, Trip
 from ..places import CURRENCIES, PLACES
 from ..services import (
-    ServiceError, cancel_trip, confirm_booking, count_parcels_on_route, driver_ready, publish_trip, register,
-    reject_booking, save_driver_profile, trip_bookings, verify_phone,
+    ServiceError, cancel_trip, confirm_booking, count_parcels_on_route, driver_ready, full_name, publish_trip,
+    register, registration, reject_booking, save_driver_profile, save_identity, short_name, trip_bookings,
+    verify_phone,
 )
 from ..timeutil import local_now
-from .api import BOT, LANG, SESSION, TOKEN, USER, _json_error, account_json, trip_json
+from ..community import ratings
+from .api import BOT, LANG, SESSION, TOKEN, USER, _json_error, account_json, rating_json, trip_json
 from .auth import check_contact
 
 
@@ -40,9 +42,8 @@ async def ok_account(request: web.Request) -> web.Response:
 
 
 async def require_driver(request: web.Request) -> Account:
-    account = await request[SESSION].get(Account, request[USER].id)
-    profile = await request[SESSION].get(DriverProfile, request[USER].id)
-    if account is None or account.role != "driver" or not driver_ready(account, profile):
+    account, identity, profile = await registration(request[SESSION], request[USER].id)
+    if account is None or account.role != "driver" or not driver_ready(account, identity, profile):
         raise _json_error("not_driver", 403)
     return account
 
@@ -73,6 +74,15 @@ async def phone(request: web.Request) -> web.Response:
 
 async def account(request: web.Request) -> web.Response:
     """Для опроса после requestContact: номер мог прийти через бота."""
+    return await ok_account(request)
+
+
+async def name(request: web.Request) -> web.Response:
+    data = await body(request)
+    try:
+        await save_identity(request[SESSION], request[USER].id, str(data.get("first", "")), str(data.get("last", "")))
+    except ServiceError as e:
+        raise _json_error(e.code, 400)
     return await ok_account(request)
 
 
@@ -118,6 +128,7 @@ async def create(request: web.Request) -> web.Response:
             takes_parcels=bool(data.get("parcels")), now=now)
     except ServiceError as e:
         raise _json_error(e.code, 400)
+    await trip_published(request.app[BOT], session, trip)
     parcels = await count_parcels_on_route(session, frm, to, now.date()) if trip.takes_parcels else 0
     return web.json_response({"trip": trip_json(request[LANG], trip, now.date()), "parcels_on_route": parcels})
 
@@ -133,11 +144,20 @@ async def own_trip(request: web.Request) -> Trip:
 async def manage_trip(request: web.Request) -> web.Response:
     """Поездка глазами водителя: заявки и пассажиры. Имена — только тем, кто забронировал."""
     trip = await own_trip(request)
-    rows = await trip_bookings(request[SESSION], trip.id)
-    data = trip_json(request[LANG], trip, local_now().date())
-    data.update({"car": trip.car, "seats_total": trip.seats_total, "bookings": [
-        {"id": b.id, "status": b.status, "seats": b.seats, "name": u.name or "—", "username": u.username}
-        for b, u in rows]})
+    session, lang = request[SESSION], request[LANG]
+    rows = await trip_bookings(session, trip.id)
+    rs = await ratings(session, [u.id for _, u in rows], "passenger")
+    out = []
+    for b, u in rows:
+        identity = await session.get(Identity, u.id)
+        confirmed = b.status == "confirmed"  # имя полностью и телефон — после подтверждения
+        out.append({"id": b.id, "status": b.status, "seats": b.seats,
+                    "name": full_name(identity, u) if confirmed else short_name(identity, u),
+                    "username": u.username if confirmed else None,
+                    "phone": u.phone if confirmed else None,
+                    "rating": rating_json(lang, rs[u.id])})
+    data = trip_json(lang, trip, local_now().date())
+    data.update({"car": trip.car, "seats_total": trip.seats_total, "bookings": out})
     return web.json_response(data)
 
 
@@ -175,6 +195,7 @@ def setup_account_routes(app: web.Application) -> None:
     app.router.add_post("/api/phone", phone)
     app.router.add_get("/api/account", account)
     app.router.add_put("/api/driver", driver_profile)
+    app.router.add_put("/api/name", name)
     app.router.add_post("/api/settings", settings)
     app.router.add_post("/api/trips", create)
     app.router.add_get("/api/driver/trips/{id}", manage_trip)

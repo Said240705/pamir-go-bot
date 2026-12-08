@@ -69,7 +69,8 @@
 
   const acc = () => S.boot.account;
   const isDriver = () => acc().role === "driver";
-  const driverReady = () => acc().phone_verified && !!acc().driver;
+  const personReady = () => acc().phone_verified && !!acc().name;
+  const driverReady = () => personReady() && !!acc().driver;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Время Душанбе по часам сервера (часы телефона могут стоять в другом поясе).
@@ -174,12 +175,17 @@
 
   function tripCard(tr) {
     const tags = [`<span class="pill brand">${esc(tr.seats_text)}</span>`];
+    if (tr.rating) tags.push(ratingPill(tr.rating));
     if (tr.hours) tags.push(`<span class="pill none">${esc(T("app.trip.duration", { h: tr.hours }))}</span>`);
     if (tr.parcels) tags.push(`<span class="pill none">📦 ${esc(T("app.trip.parcels_yes"))}</span>`);
     return `<button class="card trip press" data-trip="${tr.id}" style="width:calc(100% - 32px);text-align:left">
       <div class="route">${esc(place(tr.from))}<span class="arrow">${ICON.arrow}</span>${esc(place(tr.to))}</div>
       <div class="meta"><div class="when">${esc(tr.day)}, ${esc(tr.time)}</div><div class="price">${esc(tr.price_text)}</div></div>
       <div class="tags">${tags.join("")}</div></button>`;
+  }
+
+  function ratingPill(r) {
+    return `<span class="rating ${r && r.avg ? "" : "new"}">${esc(r ? r.text : T("app.rv.driver"))}</span>`;
   }
 
   function bindTrips(root) {
@@ -222,6 +228,7 @@
           <div class="stat"><b>${b.stats.parcels}</b><span>${esc(T("app.stats.parcels"))}</span></div>
         </div>
       </section>
+      ${reviewBanner()}
       <h2>${esc(T("app.services"))}</h2>
       <div class="services">${services.map(([k, ic, fn], i) => `<button class="svc press ${fn ? "" : "off"}" data-svc="${i}">
           ${fn ? "" : `<span class="soon">${esc(T("app.soon"))}</span>`}<span class="ic">${ic}</span>${esc(T(`app.svc.${k}`))}</button>`).join("")}</div>
@@ -232,6 +239,7 @@
       <button class="linkbtn press" id="create">${ICON.plus}${esc(T("app.create_trip"))}</button>
     </div>`;
     document.getElementById("hs").onclick = () => setTab("search");
+    bindReviewBanner();
     document.getElementById("hr").onclick = () => setTab("road");
     document.getElementById("create").onclick = startCreate;
     $view.querySelectorAll("[data-svc]").forEach((el) => {
@@ -298,11 +306,42 @@
     const $res = document.getElementById("res");
     if (!$res) return;
     if (s.key !== `${s.from}-${s.to}-${s.days}`) { $res.innerHTML = ""; return; }
-    if (!s.results.length) { $res.innerHTML = `<div class="empty"><div class="ic">${ICON.car}</div>${esc(T("app.empty"))}</div>`; return; }
-    $res.innerHTML = s.results.map(tripCard).join("") + (s.more ? `<button class="linkbtn press" id="more">${esc(T("app.more"))}</button>` : "");
-    bindTrips($res);
+    const alertBtn = `<button class="linkbtn press" id="alert">🔔 ${esc(T("app.al.btn"))}</button>`;
+    if (!s.results.length) {
+      $res.innerHTML = `<div class="empty"><div class="ic">${ICON.car}</div>${esc(T("app.empty"))}</div>${alertBtn}`;
+    } else {
+      $res.innerHTML = s.results.map(tripCard).join("") + (s.more ? `<button class="linkbtn press" id="more">${esc(T("app.more"))}</button>` : "") + alertBtn;
+      bindTrips($res);
+    }
     const more = document.getElementById("more");
     if (more) more.onclick = () => runSearch(s.results.length);
+    document.getElementById("alert").onclick = () => alertSheet(s.from, s.to);
+  }
+
+  // «Сообщить, когда появится»: одна дата — одно сообщение в бот.
+  function alertSheet(from, to) {
+    const now = serverNow();
+    const day = (i) => { const d = new Date(now); d.setDate(d.getDate() + i); return isoDate(d); };
+    const max = day(60);
+    let date = day(1);
+    const draw = () => sheet(`<h3>🔔 ${esc(T("app.al.title"))}</h3>
+      <p class="muted small" style="margin:0 0 12px">${esc(T("app.al.sub", { frm: place(from), to: place(to) }))}</p>
+      <div class="chips wrap" style="padding:0">${[0, 1, 2].map((i) => `<button class="chip press ${date === day(i) ? "on" : ""}" data-ad="${day(i)}">${esc(T(i === 0 ? "app.day.0" : i === 1 ? "app.day.1" : "app.new.after_tomorrow"))}</button>`).join("")}
+        <label class="chip press ${[0, 1, 2].some((i) => day(i) === date) ? "" : "on"}" style="position:relative">${esc([0, 1, 2].some((i) => day(i) === date) ? T("app.new.other_date") : date.split("-").reverse().slice(0, 2).join("."))}
+          <input type="date" id="ad" min="${day(0)}" max="${max}" value="${date}" class="overlay-input"></label></div>
+      <button class="btn press" id="asave" style="margin-top:14px">${esc(T("app.al.save"))}</button>`, (panel) => {
+      panel.querySelectorAll("[data-ad]").forEach((el) => { el.onclick = () => { date = el.dataset.ad; haptic("light"); draw(); }; });
+      panel.querySelector("#ad").onchange = (e) => { if (e.target.value) { date = e.target.value; draw(); } };
+      const $b = panel.querySelector("#asave");
+      $b.onclick = async () => {
+        $b.disabled = true;
+        try {
+          await api("/api/alerts", { method: "POST", body: { from, to, date } });
+          haptic("ok"); closeSheet(); toast(T("app.al.saved"));
+        } catch (e) { $b.disabled = false; toast(errorText(e)); }
+      };
+    });
+    draw();
   }
 
   SCREENS.trip = async ({ id }) => {
@@ -327,7 +366,9 @@
       <div class="card" style="margin-top:10px">
         <div class="driver"><div class="ava">${esc((tr.driver.name || "?").slice(0, 1).toUpperCase())}</div>
           <div><div style="font-weight:750;font-size:17px">${esc(tr.driver.name)}${tr.driver.verified ? ` <span class="verified">${ICON.shield}</span>` : ""}</div>
-          <div class="muted small">${esc([tr.driver.badge, tr.driver.experience].filter(Boolean).join(" · "))}</div></div></div>
+          <div class="muted small">${esc([tr.driver.badge, tr.driver.experience].filter(Boolean).join(" · "))}</div>
+          <div style="margin-top:6px">${ratingPill(tr.driver.rating)}${tr.driver.rating.no_show ? ` <span class="pill closed">${esc(T("app.rt.no_show", { n: tr.driver.rating.no_show }))}</span>` : ""}</div></div></div>
+        ${tr.driver.reviews.length ? `<div class="reviews">${tr.driver.reviews.map((r) => `<div class="review"><span class="stars">${"★".repeat(r.stars)}<i>${"★".repeat(5 - r.stars)}</i></span>${esc(r.text)}</div>`).join("")}</div>` : ""}
         <div style="height:1px;background:var(--line);margin:14px 0"></div>
         <div class="note" style="color:var(--text)">${ICON.car}<span><span class="muted small">${esc(T("app.trip.car"))}</span><br><b>${esc(tr.car)}</b></span></div>
         <div class="note" style="margin-top:12px;color:var(--text)">${ICON.box}<span>${esc(T(tr.parcels ? "app.trip.parcels_yes" : "app.trip.parcels_no"))}</span></div>
@@ -445,8 +486,8 @@
   SCREENS.my = async () => {
     setHeader(bgColor());
     loading(2);
-    let data;
-    try { data = await api("/api/my"); } catch (e) { return failed(e, SCREENS.my); }
+    let data, alerts;
+    try { [data, alerts] = await Promise.all([api("/api/my"), api("/api/alerts")]); } catch (e) { return failed(e, SCREENS.my); }
     if (S.tab !== "my" || S.stack.length) return; // пока грузили, пользователь ушёл
     const showTrips = isDriver() || data.trips.length > 0;
     const tab = showTrips ? (S.myTab || (isDriver() ? "t" : "b")) : "b";
@@ -469,11 +510,21 @@
         : `<div class="empty"><div class="ic">${ICON.car}</div>${esc(T("app.my.empty_trips"))}</div>`;
       body += `<div class="pad"><button class="btn ghost press" id="create">${ICON.plus}${esc(T("app.create_trip"))}</button></div>`;
     }
+    if (tab === "b" && alerts.items.length) {
+      body += `<h2>🔔 ${esc(T("app.al.list"))}</h2><div class="card list" style="padding-top:2px;padding-bottom:2px">${alerts.items.map((a) => `<div class="row">
+          <span class="grow"><span class="ttl">${esc(place(a.from))} → ${esc(place(a.to))}</span><br><span class="muted small">${esc(a.day)}</span></span>
+          <button class="mini no press" data-unalert="${a.id}" aria-label="delete">${ICON.x}</button></div>`).join("")}</div>`;
+    }
     $view.innerHTML = `<div class="screen"><div class="top-title"><h1>${esc(T("app.tab.my"))}</h1></div>
       ${showTrips ? `<div class="seg-ctl"><button data-mt="b" class="${tab === "b" ? "on" : ""}">${esc(T("app.my.bookings"))}</button>
         <button data-mt="t" class="${tab === "t" ? "on" : ""}">${esc(T("app.my.trips"))}</button></div>` : ""}${body}</div>`;
     $view.querySelectorAll("[data-mt]").forEach((el) => { el.onclick = () => { S.myTab = el.dataset.mt; haptic("light"); SCREENS.my(); }; });
     $view.querySelectorAll("[data-cancel]").forEach((el) => { el.onclick = () => cancelBooking(+el.dataset.cancel, SCREENS.my); });
+    $view.querySelectorAll("[data-unalert]").forEach((el) => {
+      el.onclick = async () => {
+        try { await api(`/api/alerts/${el.dataset.unalert}`, { method: "DELETE" }); haptic("ok"); toast(T("app.al.deleted")); SCREENS.my(); } catch (e) { toast(errorText(e)); }
+      };
+    });
     $view.querySelectorAll("[data-manage]").forEach((el) => { el.onclick = () => { haptic("light"); go("manage", { id: +el.dataset.manage }); }; });
     const create = document.getElementById("create");
     if (create) create.onclick = startCreate;
@@ -509,31 +560,34 @@
     try { await api("/api/settings", { method: "POST", body: { lang } }); await reloadBoot(); render(); } catch (e) { toast(errorText(e)); }
   }
 
-  // Роль «Водитель» сервер включает только после обоих шагов регистрации. Пока они не пройдены,
-  // кнопка «Назад» возвращает туда, откуда начали (выбор роли, профиль), а не на главную.
+  // Регистрация: номер → имя и фамилия → (водителю) машина. Роль сервер включает только после всех
+  // шагов. Пока они не пройдены, «Назад» ведёт на прошлый шаг и туда, откуда начали, а не на главную.
   async function setRole(role) {
     S.boot.account = (await api("/api/register", { method: "POST", body: { role } })).account;
   }
 
+  const REG_STEPS = { passenger: ["regPhone", "regName"], driver: ["regPhone", "regName", "regCar"] };
+
   async function chooseRole(role, then) {
     haptic("light");
     S.afterOnboarding = then || null;
-    try {
-      if (role === "driver" && !driverReady()) return driverOnboarding();
-      await setRole(role);
-      finishOnboarding();
-    } catch (e) { toast(errorText(e)); }
+    S.pendingRole = role;
+    if (!(role === "driver" ? driverReady() : personReady())) { S.stack = []; return nextStep(); }
+    try { await setRole(role); finishOnboarding(); } catch (e) { toast(errorText(e)); }
   }
 
-  // Водитель: сначала номер, потом машина. Уже сделанные шаги пропускаем.
-  function driverOnboarding() {
-    S.stack = [];
-    if (!acc().phone_verified) return go("regPhone");
-    if (!acc().driver) return go("regCar");
-    finishOnboarding();
+  // Следующий незаполненный шаг. Готовые шаги пропускаем.
+  async function nextStep() {
+    const role = S.pendingRole || acc().role || "passenger";
+    const a = acc();
+    if (!a.phone_verified) return go("regPhone");
+    if (!a.name) return go("regName");
+    if (role === "driver" && !a.driver) return go("regCar");
+    try { await setRole(role); finishOnboarding(); } catch (e) { toast(errorText(e)); }
   }
 
   function finishOnboarding() {
+    S.pendingRole = null;
     const then = S.afterOnboarding;
     S.afterOnboarding = null;
     S.stack = [];
@@ -543,15 +597,17 @@
     render();
   }
 
-  function steps(n) {
-    return `<div class="steps"><span class="${n >= 1 ? "on" : ""}"></span><span class="${n >= 2 ? "on" : ""}"></span></div>
-      <div class="muted small" style="padding:0 16px">${esc(T("app.step", { n }))}</div>`;
+  function steps(screen) {
+    const list = REG_STEPS[S.pendingRole || "passenger"];
+    const n = list.indexOf(screen) + 1;
+    return `<div class="steps">${list.map((_, i) => `<span class="${i < n ? "on" : ""}"></span>`).join("")}</div>
+      <div class="muted small" style="padding:0 16px">${esc(T("app.step", { n, total: list.length }))}</div>`;
   }
 
   SCREENS.regPhone = () => {
     setHeader(bgColor());
     const a = acc();
-    $view.innerHTML = `<div class="screen">${steps(1)}
+    $view.innerHTML = `<div class="screen">${steps("regPhone")}
       <div class="top-title"><h1>${esc(T("app.phone.title"))}</h1><p>${esc(T("app.phone.sub"))}</p></div>
       <div class="empty" style="padding-top:28px"><div class="ic big">${ICON.phone}</div>
         ${a.phone_verified ? `<div class="pill open" style="font-size:16px">${ICON.check}${esc(a.phone)}</div>` : ""}</div>
@@ -560,7 +616,7 @@
         : `<button class="btn press" id="ph">${ICON.phone}${esc(T("app.phone.btn"))}</button>`}</div>
     </div>`;
     const next = document.getElementById("next");
-    if (next) next.onclick = () => { S.stack = [{ screen: "regPhone" }]; go("regCar"); };
+    if (next) next.onclick = nextStep;
     const ph = document.getElementById("ph");
     if (ph) ph.onclick = requestPhone;
   };
@@ -582,9 +638,37 @@
       if (!ok) { toast(T("app.phone.fail")); return render(); }
       haptic("ok"); toast(T("app.phone.ok"));
       const top = S.stack[S.stack.length - 1];
-      if (top && top.screen === "regPhone") go("regCar"); else render();
+      if (top && top.screen === "regPhone") nextStep(); else render();
     });
   }
+
+  // Имя и фамилия: при регистрации — шаг, из профиля — правка ({ edit: true }).
+  SCREENS.regName = (params) => {
+    setHeader(bgColor());
+    const edit = params && params.edit;
+    const n = acc().name || {};
+    const tgName = (S.boot.me.full_name || "").split(" ");
+    $view.innerHTML = `<div class="screen">${edit ? "" : steps("regName")}
+      <div class="top-title"><h1>${esc(T("app.name.title"))}</h1><p>${esc(T("app.name.sub"))}</p></div>
+      <div class="form">
+        <label>${esc(T("app.name.first"))}<input id="first" maxlength="32" autocomplete="given-name" placeholder="${esc(T("app.name.first_ph"))}" value="${esc(n.first || tgName[0] || "")}"></label>
+        <label>${esc(T("app.name.last"))}<input id="last" maxlength="32" autocomplete="family-name" placeholder="${esc(T("app.name.last_ph"))}" value="${esc(n.last || tgName.slice(1).join(" ") || "")}"></label>
+      </div>
+      <div class="pad" style="margin-top:20px"><button class="btn press" id="save">${esc(T(edit ? "app.car.save" : "app.continue"))}</button></div>
+    </div>`;
+    const $save = document.getElementById("save");
+    $save.onclick = async () => {
+      $save.disabled = true;
+      try {
+        const r = await api("/api/name", { method: "PUT", body: {
+          first: document.getElementById("first").value, last: document.getElementById("last").value } });
+        S.boot.account = r.account;
+        haptic("ok");
+        if (edit) { toast(T("app.name.saved")); return back(); }
+        nextStep();
+      } catch (e) { $save.disabled = false; toast(errorText(e)); }
+    };
+  };
 
   const COLORS = ["white", "black", "silver", "grey", "blue", "red", "green"];
 
@@ -597,7 +681,7 @@
     let seats = d.seats || 3;
     const custom = color && !colorKeys.includes(color);
     const editing = isDriver() && !!acc().driver;
-    $view.innerHTML = `<div class="screen">${editing ? "" : steps(2)}
+    $view.innerHTML = `<div class="screen">${editing ? "" : steps("regCar")}
       <div class="top-title"><h1>${esc(T("app.car.title"))}</h1><p>${esc(T("app.car.sub"))}</p></div>
       <div class="form">
         <label>${esc(T("app.car.model"))}<input id="model" maxlength="48" autocomplete="off" placeholder="${esc(T("app.car.model_ph"))}" value="${esc(d.car_model || "")}"></label>
@@ -635,7 +719,7 @@
         S.boot.account = r.account;
         haptic("ok"); toast(T("app.car.saved"));
         if (editing) { S.stack = []; S.tab = "profile"; return render(); }
-        finishOnboarding();
+        nextStep();
       } catch (e) { $save.disabled = false; toast(errorText(e)); }
     };
   };
@@ -644,12 +728,18 @@
   SCREENS.profile = () => {
     setHeader(bgColor());
     const a = acc(), me = S.boot.me, d = a.driver;
+    const fullName = a.name ? `${a.name.first} ${a.name.last}` : me.full_name;
+    const rt = (role) => { const r = a.rating[role]; return `<div class="row"><span class="grow ttl">${esc(T(role === "driver" ? "app.rv.driver" : "app.rv.passenger"))}</span>
+      ${ratingPill(r)}${r.no_show ? `<span class="pill closed" style="margin-left:6px">${esc(T("app.rt.no_show", { n: r.no_show }))}</span>` : ""}</div>`; };
     const seg = (items, cur, attr) => `<div class="seg-ctl" style="margin:0">${items.map(([k, n]) => `<button ${attr}="${k}" class="${cur === k ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
     $view.innerHTML = `<div class="screen">
-      <div class="profile-head"><div class="ava xl">${esc((me.full_name || "?").slice(0, 1).toUpperCase())}</div>
-        <div><div class="pname">${esc(me.full_name)}</div>
+      <div class="profile-head"><div class="ava xl">${esc((fullName || "?").slice(0, 1).toUpperCase())}</div>
+        <div><div class="pname">${esc(fullName)}</div>
         ${a.phone_verified ? `<div class="verified-row">${ICON.shield}${esc(a.phone)} · ${esc(T("app.profile.verified"))}</div>`
-          : `<button class="linkbtn" id="verify" style="padding:4px 0;justify-content:flex-start">${ICON.phone}${esc(T("app.phone.btn"))}</button>`}</div></div>
+          : `<button class="linkbtn" id="verify" style="padding:4px 0;justify-content:flex-start">${ICON.phone}${esc(T("app.phone.btn"))}</button>`}
+        <button class="linkbtn press" id="editname" style="padding:4px 0;justify-content:flex-start">${esc(T("app.profile.edit_name"))}</button></div></div>
+      <div class="label">${esc(T("app.rt.mine"))}</div>
+      <div class="card list" style="padding-top:6px;padding-bottom:6px">${rt("passenger")}${a.driver ? rt("driver") : ""}</div>
       <div class="label">${esc(T("app.profile.mode"))}</div>
       <div class="pad">${seg([["passenger", T("app.role.passenger")], ["driver", T("app.role.driver")]], a.role, "data-role")}</div>
       ${a.role === "driver" ? `<div class="label">${esc(T("app.profile.car"))}</div>
@@ -666,6 +756,7 @@
     </div>`;
     const v = document.getElementById("verify");
     if (v) v.onclick = requestPhone;
+    document.getElementById("editname").onclick = () => go("regName", { edit: true });
     const ec = document.getElementById("editcar");
     if (ec) ec.onclick = () => go("regCar");
     document.getElementById("bot").onclick = () => openBot("");
@@ -705,6 +796,7 @@
           <div class="stat"><b>·</b><span>${esc(T("app.driver.pending"))}</span></div>
         </div>
       </section>
+      ${reviewBanner()}
       <h2>${esc(T("app.driver.my_trips"))}</h2>
       <div id="dtrips"><div class="skeleton"></div></div>
       <h2>${esc(T("app.road.title"))}</h2>
@@ -712,6 +804,7 @@
     </div>`;
     document.getElementById("create").onclick = startCreate;
     document.getElementById("hr").onclick = () => setTab("road");
+    bindReviewBanner();
     let data;
     try { data = await api("/api/my"); } catch (e) { document.getElementById("dtrips").innerHTML = `<div class="empty">${esc(errorText(e))}</div>`; return; }
     if (S.tab !== "home" || S.stack.length || !document.getElementById("dtrips")) return;
@@ -730,6 +823,62 @@
       <div class="tags"><span class="pill ${x.pending ? "hard" : "none"}">${esc(T("app.my.pending", { n: x.pending }))}</span>
         <span class="pill brand">${esc(T("app.my.confirmed", { n: x.confirmed }))}</span></div></button>`;
   }
+
+  function reviewBanner() {
+    const n = S.boot.to_review;
+    return n ? `<button class="card rvbanner press" id="rvb"><span class="big">⭐</span><span class="grow"><b>${esc(T("app.rv.banner"))}</b>
+      <span class="muted small">${esc(T("app.rv.banner_sub", { n }))}</span></span><span class="chev">${ICON.chev}</span></button>` : "";
+  }
+  function bindReviewBanner() {
+    const b = document.getElementById("rvb");
+    if (b) b.onclick = () => { haptic("light"); go("reviews"); };
+  }
+
+  // ---------- оценки после поездки ----------
+  SCREENS.reviews = async () => {
+    setHeader(bgColor());
+    loading(2);
+    let data;
+    try { data = await api("/api/reviews"); } catch (e) { return failed(e, SCREENS.reviews); }
+    S.boot.to_review = data.items.length;
+    const top = S.stack[S.stack.length - 1];
+    if (!top || top.screen !== "reviews") return;
+    const picks = {};
+    $view.innerHTML = `<div class="screen"><div class="top-title"><h1>${esc(T("app.rv.title"))}</h1></div>
+      ${data.items.length ? data.items.map((it) => `<div class="card rvcard" data-b="${it.booking_id}">
+          <div class="muted small">${esc(T(it.role === "driver" ? "app.rv.driver" : "app.rv.passenger"))} · ${esc(place(it.from))} → ${esc(place(it.to))}, ${esc(it.day)} ${esc(it.time)}</div>
+          <div class="pname" style="margin:4px 0 10px">${esc(it.name)}</div>
+          <div class="starpick">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}" aria-label="${n}">★</button>`).join("")}</div>
+          <label class="row2 toggle" style="margin-top:12px"><span class="small">${esc(T(it.role === "driver" ? "app.rv.no_show_driver" : "app.rv.no_show_passenger"))}</span>
+            <input type="checkbox" data-ns><span class="switch"></span></label>
+          <textarea maxlength="200" rows="2" placeholder="${esc(T("app.rv.text_ph"))}"></textarea>
+          <button class="btn press" data-send disabled>${esc(T("app.rv.send"))}</button>
+        </div>`).join("") : `<div class="empty" style="padding-top:40px"><div class="ic">⭐</div>${esc(T("app.rv.empty"))}</div>`}
+    </div>`;
+    $view.querySelectorAll(".rvcard").forEach((card) => {
+      const id = +card.dataset.b;
+      const $send = card.querySelector("[data-send]");
+      const $ns = card.querySelector("[data-ns]");
+      const paint = () => {
+        const v = $ns.checked ? 1 : picks[id] || 0;
+        card.querySelectorAll("[data-star]").forEach((b) => b.classList.toggle("on", +b.dataset.star <= v));
+        card.querySelector(".starpick").classList.toggle("off", $ns.checked);
+        $send.disabled = !v;
+      };
+      card.querySelectorAll("[data-star]").forEach((b) => { b.onclick = () => { if ($ns.checked) return; picks[id] = +b.dataset.star; haptic("light"); paint(); }; });
+      $ns.onchange = paint;
+      $send.onclick = async () => {
+        $send.disabled = true;
+        try {
+          await api("/api/reviews", { method: "POST", body: { booking_id: id, stars: picks[id] || null, no_show: $ns.checked, text: card.querySelector("textarea").value } });
+          haptic("ok"); toast(T("app.rv.thanks"));
+          card.remove();
+          S.boot.to_review = Math.max(0, S.boot.to_review - 1);
+          if (!$view.querySelector(".rvcard")) back();
+        } catch (e) { $send.disabled = false; toast(errorText(e)); }
+      };
+    });
+  };
 
   function roadCard() {
     const b = S.boot, segs = b.main_segments;
@@ -829,9 +978,10 @@
     try { tr = await api(`/api/driver/trips/${id}`); } catch (e) { return failed(e, () => SCREENS.manage({ id })); }
     const booked = tr.seats_total - tr.seats_free;
     const rows = tr.bookings.map((b) => `<div class="row"><div class="ava">${esc((b.name || "?").slice(0, 1).toUpperCase())}</div>
-        <span class="grow"><span class="ttl">${esc(b.name)}</span><br><span class="muted small">${esc(T("app.seats"))}: ${b.seats} · ${esc(T(`bk.status.${b.status}`))}</span></span>
+        <span class="grow"><span class="ttl">${esc(b.name)}</span> ${ratingPill(b.rating)}${b.rating.no_show ? ` <span class="pill closed">${esc(T("app.rt.no_show", { n: b.rating.no_show }))}</span>` : ""}
+          <br><span class="muted small">${esc(T("app.seats"))}: ${b.seats} · ${esc(T(`bk.status.${b.status}`))}</span></span>
         ${b.status === "pending" ? `<span class="acts"><button class="mini ok press" data-acc="${b.id}">${esc(T("app.manage.accept"))}</button><button class="mini no press" data-rej="${b.id}">${ICON.x}</button></span>`
-          : b.username ? `<a class="mini ghost press" href="https://t.me/${esc(b.username)}" data-tg="${esc(b.username)}">${ICON.chat}</a>` : ""}</div>`).join("");
+          : `<span class="acts">${b.phone ? `<a class="mini ghost press" href="tel:${esc(b.phone)}">${ICON.phone}</a>` : ""}${b.username ? `<a class="mini ghost press" href="https://t.me/${esc(b.username)}" data-tg="${esc(b.username)}">${ICON.chat}</a>` : ""}</span>`}</div>`).join("");
     $view.innerHTML = `<div class="screen">
       <section class="triphead">
         <div class="tripline">
@@ -884,6 +1034,9 @@
     try {
       await reloadBoot();
       render();
+      const q = new URLSearchParams(location.search);
+      if (acc().registered && q.get("screen") === "reviews") go("reviews");
+      else if (acc().registered && /^\d+$/.test(q.get("trip") || "")) go("trip", { id: +q.get("trip") });
     } catch (e) { failed(e, boot); }
   }
 

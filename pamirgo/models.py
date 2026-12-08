@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from .timeutil import local_now
@@ -128,3 +128,52 @@ class DriverProfile(Base):
     seats: Mapped[int] = mapped_column(Integer)
     license_year: Mapped[int] = mapped_column(Integer)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Identity(Base):
+    """Настоящие имя и фамилия: в Telegram многие пишут ник. До подтверждения брони видно «Имя Ф.»."""
+    __tablename__ = "identities"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    first_name: Mapped[str] = mapped_column(String(32))
+    last_name: Mapped[str] = mapped_column(String(32))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Review(Base):
+    """Оценка после поездки: пассажир — водителю, водитель — пассажиру. Одна на бронь от каждой стороны."""
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("booking_id", "author_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    target_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    target_role: Mapped[str] = mapped_column(String(16))  # driver/passenger — за что оценка
+    stars: Mapped[int] = mapped_column(Integer)  # 1..5; «не пришёл» = 1
+    no_show: Mapped[bool] = mapped_column(Boolean, default=False)
+    text: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class RouteAlert(Base):
+    """«Сообщить, когда появится поездка» — одно уведомление и подписка закрывается."""
+    __tablename__ = "route_alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    from_place: Mapped[str] = mapped_column(String(32))
+    to_place: Mapped[str] = mapped_column(String(32))
+    day: Mapped[date] = mapped_column(Date, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="active")  # active/done/deleted
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Notice(Base):
+    """Какие разовые сообщения уже отправлены (напоминание, просьба оценить) — чтобы не повторять."""
+    __tablename__ = "notices"
+
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    ref_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)

@@ -8,7 +8,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from pamirgo.bot import make_bot
 from pamirgo.models import Trip, User
-from pamirgo.services import add_report, create_trip, get_or_create_user
+from pamirgo.services import add_report, create_trip, get_or_create_user, register, save_identity, verify_phone
 from pamirgo.timeutil import local_now
 from pamirgo.webapp import make_webapp
 from pamirgo.webapp.auth import check_init_data, sign_init_data
@@ -37,7 +37,11 @@ async def app(sessionmaker):
     fake = FakeSession()
     bot = make_bot(TOKEN, session=fake)
     async with sessionmaker() as s, s.begin():
-        await get_or_create_user(s, DRIVER, "Давлат Ш.", "u100")
+        for uid, first, last in ((DRIVER, "Давлат", "Шарипов"), (PASSENGER, "Саид", "Мамадбеков")):
+            u = await get_or_create_user(s, uid, f"U{uid}", f"u{uid}")
+            await verify_phone(s, u, f"+99290000{uid:04d}")
+            await save_identity(s, uid, first, last)
+            await register(s, uid, "passenger")
         trip = await create_trip(
             s, driver_id=DRIVER, from_place="dushanbe", to_place="khorog",
             depart_at=(local_now() + timedelta(days=1)).replace(hour=5, minute=0),
@@ -83,7 +87,12 @@ async def test_search_book_cancel_and_phone_privacy(app):
     detail = await (await app.get(f"/api/trips/{tid}", headers=h(PASSENGER))).json()
     assert detail["booking"] is None
     assert "+992" not in str(detail)                     # телефон скрыт до подтверждения
-    assert detail["driver"]["name"] == "Давлат" and detail["hours"] == 14
+    assert detail["driver"]["name"] == "Давлат Ш." and detail["hours"] == 14   # фамилия — после брони
+    assert detail["driver"]["rating"]["text"] == "Новый"
+
+    # без регистрации бронировать нельзя
+    r = await app.post(f"/api/trips/{tid}/book", json={"seats": 1}, headers=h(300))
+    assert r.status == 403 and (await r.json())["error"] == "register_required"
 
     r = await app.post(f"/api/trips/{tid}/book", json={"seats": 2}, headers=h(PASSENGER))
     assert r.status == 200
@@ -107,7 +116,7 @@ async def test_search_book_cancel_and_phone_privacy(app):
         from pamirgo.services import confirm_booking
         await confirm_booking(s, my["bookings"][0]["id"], DRIVER)
     detail = await (await app.get(f"/api/trips/{tid}", headers=h(PASSENGER))).json()
-    assert detail["booking"]["phone"] == "+992931234567"
+    assert detail["booking"]["phone"] == "+992931234567" and detail["driver"]["name"] == "Давлат Шарипов"
 
     app.fake.calls.clear()
     bid = my["bookings"][0]["id"]

@@ -11,6 +11,8 @@ from .channel import summary_loop
 from .bot import make_bot, make_dispatcher
 from .config import load_config
 from .db import init_db, make_engine, make_sessionmaker
+from .jobs import jobs_loop
+from .links import set_app_url
 from .webapp import make_webapp
 
 
@@ -50,6 +52,7 @@ async def main() -> None:
     engine = make_engine(config.database_url, config.db_connect_args)
     await init_db(engine)
     bot = make_bot(config.bot_token)
+    set_app_url(config.webapp_url)
     db_path = sqlite_path(config.database_url)
     sessionmaker = make_sessionmaker(engine)
     dp = make_dispatcher(sessionmaker, config.admin_ids, db_path, config.road_channel, config.channel_lang)
@@ -62,6 +65,7 @@ async def main() -> None:
         await setup_menu_button(bot, config.webapp_url)
         if db_path and config.admin_ids:
             tasks.append(asyncio.create_task(backup_loop(bot, config.admin_ids, db_path)))
+        tasks.append(asyncio.create_task(jobs_loop(bot, sessionmaker)))
         if config.road_channel:
             logging.info("Канал тракта: %s", config.road_channel)
             tasks.append(asyncio.create_task(
