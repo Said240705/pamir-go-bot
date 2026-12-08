@@ -2,6 +2,8 @@ import asyncio
 import logging
 import os
 
+from aiogram.exceptions import TelegramAPIError
+from aiogram.types import MenuButtonCommands, MenuButtonWebApp, WebAppInfo
 from aiohttp import web
 
 from .backup import backup_loop, sqlite_path
@@ -9,20 +11,37 @@ from .channel import summary_loop
 from .bot import make_bot, make_dispatcher
 from .config import load_config
 from .db import init_db, make_engine, make_sessionmaker
+from .webapp import make_webapp
 
 
-async def start_health_server() -> web.AppRunner | None:
-    """Некоторые хостинги (Timeweb Apps, Render) ждут HTTP-порт. Отвечаем "ok"."""
-    port = os.getenv("PORT")
-    if not port:
+async def start_web_server(config, sessionmaker, bot) -> web.AppRunner | None:
+    """HTTP-сервер: Mini App (если задан WEBAPP_URL) и проверка здоровья для хостингов с PORT.
+
+    На своём сервере слушаем только 127.0.0.1 — наружу с HTTPS выпускает Caddy.
+    Хостинги вроде Render задают PORT и сами дают HTTPS — тогда слушаем 0.0.0.0.
+    """
+    paas_port = os.getenv("PORT")
+    if not config.webapp_url and not paas_port:
         return None
-    app = web.Application()
-    app.router.add_get("/", lambda _: web.Response(text="ok"))
-    runner = web.AppRunner(app)
+    app = make_webapp(sessionmaker, bot, config.bot_token)
+    host, port = ("0.0.0.0", int(paas_port)) if paas_port else ("127.0.0.1", config.webapp_port)
+    runner = web.AppRunner(app, access_log=None)
     await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", int(port)).start()
-    logging.info("Health-check на порту %s", port)
+    await web.TCPSite(runner, host, port).start()
+    logging.info("Веб-сервер на %s:%s", host, port)
     return runner
+
+
+async def setup_menu_button(bot, url: str | None) -> None:
+    """Кнопка «Открыть» слева от поля ввода в чате с ботом."""
+    if url:
+        button = MenuButtonWebApp(text="Pamir Go", web_app=WebAppInfo(url=url))
+    else:
+        button = MenuButtonCommands()
+    try:
+        await bot.set_chat_menu_button(menu_button=button)
+    except TelegramAPIError as e:  # например, Telegram не принял адрес — бот всё равно работает
+        logging.warning("Не удалось поставить кнопку меню: %s", e)
 
 
 async def main() -> None:
@@ -34,12 +53,13 @@ async def main() -> None:
     db_path = sqlite_path(config.database_url)
     sessionmaker = make_sessionmaker(engine)
     dp = make_dispatcher(sessionmaker, config.admin_ids, db_path, config.road_channel, config.channel_lang)
-    health = await start_health_server()
+    web_runner = await start_web_server(config, sessionmaker, bot)
     tasks: list[asyncio.Task] = []
     try:
         me = await bot.get_me()
         logging.info("Бот @%s запущен", me.username)
         await bot.delete_webhook(drop_pending_updates=False)
+        await setup_menu_button(bot, config.webapp_url)
         if db_path and config.admin_ids:
             tasks.append(asyncio.create_task(backup_loop(bot, config.admin_ids, db_path)))
         if config.road_channel:
@@ -50,8 +70,8 @@ async def main() -> None:
     finally:
         for task in tasks:
             task.cancel()
-        if health:
-            await health.cleanup()
+        if web_runner:
+            await web_runner.cleanup()
         await bot.session.close()
         await engine.dispose()
 

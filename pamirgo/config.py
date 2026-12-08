@@ -11,6 +11,8 @@ class Config:
     db_connect_args: dict
     road_channel: str | None = None
     channel_lang: str = "ru"
+    webapp_url: str | None = None
+    webapp_port: int = 8080
 
 
 def normalize_db_url(url: str) -> tuple[str, dict]:
@@ -48,4 +50,9 @@ def load_config() -> Config:
     channel_lang = os.getenv("CHANNEL_LANG", "ru").strip() or "ru"
     if channel_lang not in ("ru", "tg"):
         raise RuntimeError("CHANNEL_LANG должен быть ru или tg")
-    return Config(token, admins, url, connect_args, channel, channel_lang)
+    # Mini App: публичный https-адрес (его открывает Telegram) и локальный порт сервера.
+    webapp_url = os.getenv("WEBAPP_URL", "").strip().rstrip("/") or None
+    if webapp_url and not webapp_url.startswith("https://"):
+        raise RuntimeError("WEBAPP_URL должен начинаться с https://")
+    webapp_port = int(os.getenv("WEBAPP_PORT", "8080"))
+    return Config(token, admins, url, connect_args, channel, channel_lang, webapp_url, webapp_port)

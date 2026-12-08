@@ -5,6 +5,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..events import booking_requested
 from ..i18n import all_variants, t
 from ..models import Trip, User
 from ..notify import notify
@@ -111,15 +112,7 @@ async def book(cb: CallbackQuery, session: AsyncSession, bot: Bot, user: User, l
         booking, trip = await request_booking(session, int(trip_id), user.id, int(seats), local_now())
     except ServiceError as e:
         return await cb.answer(t(lang, f"bk.err.{e.code}"), show_alert=True)
-    driver = await session.get(User, trip.driver_id)
-    dl = driver.lang or "ru"
-    await notify(
-        bot, driver.id,
-        t(dl, "bk.new_driver", who=user_link(user), seats=booking.seats,
-          frm=place(dl, trip.from_place), to=place(dl, trip.to_place),
-          date=fmt_date(trip.depart_at), time=fmt_time(trip.depart_at)),
-        kb([[btn(t(dl, "btn.accept"), f"bka:{booking.id}"), btn(t(dl, "btn.reject"), f"bkr:{booking.id}")]]),
-    )
+    await booking_requested(bot, session, user, booking, trip)
     await show(cb, t(lang, "bk.sent") + "\n\n" + trip_card(lang, trip))
 
 

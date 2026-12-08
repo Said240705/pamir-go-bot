@@ -3,6 +3,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..events import booking_cancelled
 from ..i18n import all_variants, t
 from ..models import Booking, Parcel, Trip, User
 from ..notify import notify
@@ -137,12 +138,7 @@ async def my_booking_cancel(cb: CallbackQuery, session: AsyncSession, bot: Bot,
         b, trip = await cancel_booking(session, int(cb.data.split(":")[1]), user.id)
     except ServiceError:
         return await cb.answer(t(lang, "bk.err.already"), show_alert=True)
-    driver = await session.get(User, trip.driver_id)
-    dl = driver.lang or "ru"
-    await notify(bot, driver.id, t(dl, "bk.cancelled_driver", who=user_link(user),
-                                   frm=place(dl, trip.from_place), to=place(dl, trip.to_place),
-                                   date=fmt_date(trip.depart_at), time=fmt_time(trip.depart_at),
-                                   seats=b.seats))
+    await booking_cancelled(bot, session, user, b, trip)
     await show(cb, t(lang, "bk.cancelled_ok"), kb([back(lang, "my:b")]))
 
 

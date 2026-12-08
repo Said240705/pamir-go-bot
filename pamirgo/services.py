@@ -141,6 +141,21 @@ async def count_upcoming_trips(session: AsyncSession, now: datetime, days: int =
     return await session.scalar(q) or 0
 
 
+async def upcoming_trips(session: AsyncSession, now: datetime, limit: int = 6) -> list[Trip]:
+    """Ближайшие поездки по всем направлениям — для главного экрана приложения."""
+    q = (select(Trip).join(User, User.id == Trip.driver_id)
+         .where(Trip.status == "active", Trip.seats_free > 0, Trip.depart_at >= now,
+                User.is_banned.is_(False))
+         .order_by(Trip.depart_at).limit(limit))
+    return list((await session.scalars(q)).all())
+
+
+async def active_booking(session: AsyncSession, trip_id: int, passenger_id: int) -> Booking | None:
+    return await session.scalar(
+        select(Booking).where(Booking.trip_id == trip_id, Booking.passenger_id == passenger_id,
+                              Booking.status.in_(["pending", "confirmed"])))
+
+
 async def count_driver_trips(session: AsyncSession, driver_id: int) -> int:
     """Сколько поездок водитель опубликовал (кроме удалённых модератором)."""
     q = select(func.count(Trip.id)).where(Trip.driver_id == driver_id, Trip.status != "deleted")

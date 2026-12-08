@@ -30,6 +30,20 @@ curl -fsSL https://raw.githubusercontent.com/Said240705/pamir-go-bot/main/instal
 | `ADMIN_IDS` | Telegram ID админов через запятую |
 | `ROAD_CHANNEL` | необязательно: канал «Статус тракта», например `@pamirgo_road`. Бот публикует туда изменения обстановки и сводку в 07:00. Бот должен быть админом канала; проверка — команда /post |
 | `CHANNEL_LANG` | язык постов в канале: `ru` (по умолчанию) или `tg` |
+| `WEBAPP_URL` | адрес Mini App (https). Задаёт `webapp.sh`; бот ставит кнопку «Pamir Go» в меню чата |
+| `WEBAPP_PORT` | локальный порт сервера Mini App, по умолчанию 8080 |
+
+## Mini App
+
+Приложение внутри Telegram: главная со сводкой, поиск и бронирование поездок, карта тракта, «Мои брони».
+Код — `pamirgo/webapp/` (API на aiohttp + статичные `index.html`, `app.css`, `app.js` без сборки).
+Вход — по подписи Telegram (`initData`), паролей нет. Телефон водителя приходит только после подтверждения брони.
+
+Включение на своём сервере (после `install.sh`), нужен бесплатный домен на duckdns.org:
+
+```
+curl -fsSL https://raw.githubusercontent.com/Said240705/pamir-go-bot/main/webapp.sh | sudo bash
+```
 | `DATABASE_URL` | PostgreSQL (`postgresql://...`). Если пусто, используется SQLite в `data/bot.db` |
 | `PORT` | если хостинг требует HTTP-порт, бот отвечает `ok` на `/` |
 

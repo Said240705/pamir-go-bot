@@ -78,6 +78,31 @@ async def send_menu(message: Message, session: AsyncSession, user: User, lang: s
     await message.answer(await home_text(session, user, lang), reply_markup=main_menu(lang))
 
 
+async def _open_road(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    from .road import overview  # road импортирует common, поэтому импорт здесь
+    text, markup = await overview(session, lang)
+    await message.answer(text, reply_markup=markup)
+
+
+async def _new_trip(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    from .trip_create import start_trip
+    await start_trip(message, state, lang)
+
+
+async def _parcels(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    from .parcels import parcels_menu
+    await parcels_menu(message, state, lang)
+
+
+async def _my(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    from .my import my_menu
+    await my_menu(message, state, lang)
+
+
+DEEP_LINKS = {"road": _open_road, "report": _open_road, "new_trip": _new_trip,
+              "parcels": _parcels, "my": _my}
+
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
                     session: AsyncSession, user: User, lang: str) -> None:
@@ -85,10 +110,8 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
     if user.lang is None:
         await message.answer(t(lang, "lang.choose"), reply_markup=lang_kb())
         return
-    if command.args == "road":  # ссылка из канала «Статус тракта»
-        from .road import overview  # road импортирует common, поэтому импорт здесь
-        text, markup = await overview(session, lang)
-        await message.answer(text, reply_markup=markup)
+    if command.args in DEEP_LINKS:  # ссылки из канала и из Mini App
+        await DEEP_LINKS[command.args](message, state, session, lang)
         return
     await send_menu(message, session, user, lang)
 
