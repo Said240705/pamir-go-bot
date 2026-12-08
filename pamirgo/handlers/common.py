@@ -3,7 +3,7 @@ from html import escape
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,11 +79,16 @@ async def send_menu(message: Message, session: AsyncSession, user: User, lang: s
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, state: FSMContext, session: AsyncSession,
-                    user: User, lang: str) -> None:
+async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
+                    session: AsyncSession, user: User, lang: str) -> None:
     await state.clear()
     if user.lang is None:
         await message.answer(t(lang, "lang.choose"), reply_markup=lang_kb())
+        return
+    if command.args == "road":  # ссылка из канала «Статус тракта»
+        from .road import overview  # road импортирует common, поэтому импорт здесь
+        text, markup = await overview(session, lang)
+        await message.answer(text, reply_markup=markup)
         return
     await send_menu(message, session, user, lang)
 

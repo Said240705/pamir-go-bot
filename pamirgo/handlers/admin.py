@@ -7,6 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..backup import send_backup
+from ..channel import post_summary
 from ..i18n import t
 from ..models import Complaint, Parcel, RoadReport, Trip, User
 from ..notify import notify
@@ -135,6 +136,18 @@ async def cmd_backup(message: Message, bot: Bot, lang: str, is_admin: bool,
     if db_path is None:
         return await message.answer(t(lang, "adm.backup_none"))
     await send_backup(bot, frozenset({message.from_user.id}), db_path, lang)
+
+
+@router.message(Command("post"))
+async def cmd_post(message: Message, bot: Bot, session: AsyncSession, lang: str, is_admin: bool,
+                   road_channel: str | None, channel_lang: str) -> None:
+    """Опубликовать сводку в канал сейчас — для проверки, что канал подключён."""
+    if not is_admin:
+        return
+    if not road_channel:
+        return await message.answer(t(lang, "adm.post_none"))
+    result = await post_summary(bot, road_channel, channel_lang, session)
+    await message.answer(t(lang, f"adm.post_{result}"))
 
 
 @router.message(Command("stats"))

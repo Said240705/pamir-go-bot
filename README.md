@@ -28,6 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/Said240705/pamir-go-bot/main/instal
 |---|---|
 | `BOT_TOKEN` | токен от @BotFather (обязательно) |
 | `ADMIN_IDS` | Telegram ID админов через запятую |
+| `ROAD_CHANNEL` | необязательно: канал «Статус тракта», например `@pamirgo_road`. Бот публикует туда изменения обстановки и сводку в 07:00. Бот должен быть админом канала; проверка — команда /post |
+| `CHANNEL_LANG` | язык постов в канале: `ru` (по умолчанию) или `tg` |
 | `DATABASE_URL` | PostgreSQL (`postgresql://...`). Если пусто, используется SQLite в `data/bot.db` |
 | `PORT` | если хостинг требует HTTP-порт, бот отвечает `ok` на `/` |
 

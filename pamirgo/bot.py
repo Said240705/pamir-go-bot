@@ -16,8 +16,10 @@ def make_bot(token: str, **kwargs) -> Bot:
 
 
 def make_dispatcher(sessionmaker: async_sessionmaker, admin_ids: frozenset[int],
-                    db_path: Path | None = None) -> Dispatcher:
-    dp = Dispatcher(storage=MemoryStorage(), admin_ids=admin_ids, db_path=db_path)
+                    db_path: Path | None = None, road_channel: str | None = None,
+                    channel_lang: str = "ru") -> Dispatcher:
+    dp = Dispatcher(storage=MemoryStorage(), admin_ids=admin_ids, db_path=db_path,
+                    road_channel=road_channel, channel_lang=channel_lang)
     mw = DbUserMiddleware(sessionmaker, admin_ids)
     dp.message.outer_middleware(mw)
     dp.callback_query.outer_middleware(mw)

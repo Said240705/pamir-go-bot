@@ -1,17 +1,16 @@
 from html import escape
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..channel import post_update
 from ..i18n import all_variants, t
 from ..models import RoadReport, User
-from ..places import (
-    MAIN_ROUTE, MAIN_SEGMENTS, NODATA_EMOJI, OTHER_SEGMENTS, ROAD_EMOJI, ROAD_STATUSES, ROUTE_ICONS,
-    SEGMENTS, STALE_EMOJI,
-)
+from ..places import ROAD_EMOJI, ROAD_STATUSES, SEGMENTS
+from ..roadmap import map_lines, segment_state
 from ..services import ServiceError, add_report, is_stale, latest_reports, segment_reports
 from ..timeutil import local_now
 from ..ui import TEXT_INPUT, ago, btn, cancel_row, kb, report_status
@@ -27,35 +26,11 @@ class ReportForm(StatesGroup):
     comment = State()
 
 
-def segment_state(lang: str, r: RoadReport | None, now) -> tuple[str, str]:
-    """(эмодзи, короткий текст) для участка."""
-    if r is None:
-        return NODATA_EMOJI, t(lang, "road.nodata")
-    if is_stale(r, now):
-        return STALE_EMOJI, t(lang, "road.stale")
-    text = f"{t(lang, f'road.word.{r.status}')} · {ago(lang, r.created_at, now)}"
-    if r.comment:
-        comment = r.comment if len(r.comment) <= 32 else r.comment[:31] + "…"
-        text += f" · {escape(comment)}"
-    return ROAD_EMOJI[r.status], text
-
-
 async def overview(session: AsyncSession, lang: str):
     """Карта основного тракта + список остальных участков."""
     now = local_now()
     latest = await latest_reports(session)
-    lines = [t(lang, "road.map_title"), ""]
-    for i, p in enumerate(MAIN_ROUTE):
-        lines.append(f"{ROUTE_ICONS.get(p, '🏘')} <b>{t(lang, f'place.{p}')}</b>")
-        if i < len(MAIN_SEGMENTS):
-            emoji, text = segment_state(lang, latest.get(MAIN_SEGMENTS[i]), now)
-            lines.append(f"   ┃ {emoji} {text}")
-    lines += ["", t(lang, "road.others")]
-    for seg in OTHER_SEGMENTS:
-        emoji, text = segment_state(lang, latest.get(seg), now)
-        lines.append(t(lang, "road.line", emoji=emoji, seg=t(lang, f"seg.{seg}"), when=text))
-    lines += ["", f"<i>{t(lang, 'road.hint')}</i>"]
-
+    lines = [t(lang, "road.map_title"), "", *map_lines(lang, latest, now), "", f"<i>{t(lang, 'road.hint')}</i>"]
     rows = []
     for seg in SEGMENTS:
         emoji, _ = segment_state(lang, latest.get(seg), now)
@@ -158,13 +133,13 @@ async def report_status_cb(cb: CallbackQuery, state: FSMContext, lang: str) -> N
 
 @router.message(ReportForm.photo, F.photo)
 async def report_photo(message: Message, state: FSMContext, session: AsyncSession,
-                       user: User, lang: str) -> None:
+                       user: User, lang: str, bot: Bot, road_channel: str | None, channel_lang: str) -> None:
     # Берём размер около 640px, а не оригинал: экономим трафик тех, кто будет смотреть.
     sizes = sorted(message.photo, key=lambda p: p.width)
     chosen = next((p for p in sizes if p.width >= 640), sizes[-1])
     await state.update_data(r_photo=chosen.file_id)
     if message.caption:
-        return await save_report(message, state, session, user, lang, message.caption)
+        return await save_report(message, state, session, user, lang, message.caption, bot, road_channel, channel_lang)
     await state.set_state(ReportForm.comment)
     await message.answer(t(lang, "road.comment"), reply_markup=skip_kb(lang))
 
@@ -177,26 +152,33 @@ async def skip_photo(cb: CallbackQuery, state: FSMContext, lang: str) -> None:
 
 @router.message(ReportForm.comment, TEXT_INPUT)
 async def report_comment(message: Message, state: FSMContext, session: AsyncSession,
-                         user: User, lang: str) -> None:
-    await save_report(message, state, session, user, lang, message.text)
+                         user: User, lang: str, bot: Bot, road_channel: str | None, channel_lang: str) -> None:
+    await save_report(message, state, session, user, lang, message.text, bot, road_channel, channel_lang)
 
 
 @router.callback_query(ReportForm.comment, F.data == "rn:skip")
 async def skip_comment(cb: CallbackQuery, state: FSMContext, session: AsyncSession,
-                       user: User, lang: str) -> None:
-    await save_report(cb, state, session, user, lang, None)
+                       user: User, lang: str, bot: Bot, road_channel: str | None, channel_lang: str) -> None:
+    await save_report(cb, state, session, user, lang, None, bot, road_channel, channel_lang)
 
 
 async def save_report(event: Message | CallbackQuery, state: FSMContext, session: AsyncSession,
-                      user: User, lang: str, comment: str | None) -> None:
+                      user: User, lang: str, comment: str | None, bot: Bot,
+                      road_channel: str | None, channel_lang: str) -> None:
     data = await state.get_data()
     await state.clear()
     if "r_seg" not in data or "r_status" not in data:
         return await show(event, t(lang, "stale_button"))
+    now = local_now()
+    previous = (await latest_reports(session)).get(data["r_seg"])
     try:
-        await add_report(session, user_id=user.id, segment=data["r_seg"], status=data["r_status"],
-                         photo_file_id=data.get("r_photo"), comment=comment, now=local_now())
+        report = await add_report(session, user_id=user.id, segment=data["r_seg"], status=data["r_status"],
+                                  photo_file_id=data.get("r_photo"), comment=comment, now=now)
     except ServiceError:
         return await show(event, t(lang, "road.too_often"))
     text, markup = await overview(session, lang)
     await show(event, t(lang, "road.saved") + "\n\n" + text, markup)
+    # В канал — только когда обстановка изменилась, чтобы не было потока одинаковых постов.
+    changed = previous is None or previous.status != report.status or is_stale(previous, now)
+    if road_channel and changed:
+        await post_update(bot, road_channel, channel_lang, report)

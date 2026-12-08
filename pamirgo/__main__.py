@@ -5,6 +5,7 @@ import os
 from aiohttp import web
 
 from .backup import backup_loop, sqlite_path
+from .channel import summary_loop
 from .bot import make_bot, make_dispatcher
 from .config import load_config
 from .db import init_db, make_engine, make_sessionmaker
@@ -31,19 +32,24 @@ async def main() -> None:
     await init_db(engine)
     bot = make_bot(config.bot_token)
     db_path = sqlite_path(config.database_url)
-    dp = make_dispatcher(make_sessionmaker(engine), config.admin_ids, db_path)
+    sessionmaker = make_sessionmaker(engine)
+    dp = make_dispatcher(sessionmaker, config.admin_ids, db_path, config.road_channel, config.channel_lang)
     health = await start_health_server()
-    backup_task = None
+    tasks: list[asyncio.Task] = []
     try:
         me = await bot.get_me()
         logging.info("Бот @%s запущен", me.username)
         await bot.delete_webhook(drop_pending_updates=False)
         if db_path and config.admin_ids:
-            backup_task = asyncio.create_task(backup_loop(bot, config.admin_ids, db_path))
+            tasks.append(asyncio.create_task(backup_loop(bot, config.admin_ids, db_path)))
+        if config.road_channel:
+            logging.info("Канал тракта: %s", config.road_channel)
+            tasks.append(asyncio.create_task(
+                summary_loop(bot, config.road_channel, config.channel_lang, sessionmaker)))
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
-        if backup_task:
-            backup_task.cancel()
+        for task in tasks:
+            task.cancel()
         if health:
             await health.cleanup()
         await bot.session.close()

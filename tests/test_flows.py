@@ -32,7 +32,7 @@ class FakeSession(BaseSession):
             return TgUser(id=1, is_bot=True, first_name="bot", username="PamirGoo_bot")
         if isinstance(method, (SendMessage, EditMessageText, SendPhoto, SendDocument)):
             return Message(message_id=next(self.ids), date=datetime.now(),
-                           chat=Chat(id=method.chat_id or 0, type="private"),
+                           chat=Chat(id=method.chat_id if isinstance(method.chat_id, int) else -100, type="private"),
                            text=getattr(method, "text", None))
         return True
 
@@ -44,10 +44,10 @@ class FakeSession(BaseSession):
 
 
 class Harness:
-    def __init__(self, sessionmaker):
+    def __init__(self, sessionmaker, road_channel=None):
         self.fake = FakeSession()
         self.bot: Bot = make_bot("1:TEST", session=self.fake)
-        self.dp = make_dispatcher(sessionmaker, frozenset({ADMIN}))
+        self.dp = make_dispatcher(sessionmaker, frozenset({ADMIN}), road_channel=road_channel)
         self.update_ids = itertools.count(1)
         self.sessionmaker = sessionmaker
 
@@ -79,6 +79,9 @@ class Harness:
     def outgoing(self):
         return [c for c in self.fake.calls if isinstance(c, (SendMessage, EditMessageText, SendPhoto))]
 
+    def to_chat(self, chat_id):
+        return [c for c in self.outgoing() if c.chat_id == chat_id]
+
     @staticmethod
     def buttons(call):
         markup = call.reply_markup
@@ -87,9 +90,9 @@ class Harness:
         return [b.callback_data for row in markup.inline_keyboard for b in row]
 
 
-@pytest.fixture
-def h(sessionmaker):
-    harness = Harness(sessionmaker)
+@pytest.fixture(params=[None])
+def h(sessionmaker, request):
+    harness = Harness(sessionmaker, request.param)
     yield harness
     # роутеры модулей — синглтоны; отцепляем их, чтобы следующий тест собрал Dispatcher заново
     for router in harness.dp.sub_routers:
@@ -275,3 +278,68 @@ async def test_complaint_reaches_admin_and_ban_blocks(h):
 
     out = await h.send(ADMIN, "/stats")
     assert "Пользователей: 3" in out[-1].text
+
+
+CHANNEL = "@pamirgo_road"
+
+
+async def report(h, uid, seg, status, photo=False, comment=None):
+    await h.press(uid, f"rn:s:{seg}")
+    await h.press(uid, f"rn:st:{status}")
+    if photo:
+        await h.send(uid, photo=[PhotoSize(file_id="mid", file_unique_id="b", width=800, height=600)])
+    else:
+        await h.press(uid, "rn:skip")
+    if comment:
+        return await h.send(uid, comment)
+    return await h.press(uid, "rn:skip")
+
+
+@pytest.mark.parametrize("h", [CHANNEL], indirect=True)
+async def test_channel_posts_only_on_change(h):
+    await start(h, PASSENGER)
+    await start(h, DRIVER)
+    await start(h, ADMIN)
+
+    await report(h, PASSENGER, "kalaikhumb_rushan", "closed", comment="Сель у Хостава")
+    posts = h.to_chat(CHANNEL)
+    assert len(posts) == 1
+    assert "🔴 <b>Калаи-Хумб – Рушан</b>: закрыто" in posts[0].text and "Сель у Хостава" in posts[0].text
+    url = posts[0].reply_markup.inline_keyboard[0][0].url
+    assert url == "https://t.me/PamirGoo_bot?start=road"
+
+    # другой человек подтверждает то же самое — в канал не дублируем
+    await report(h, DRIVER, "kalaikhumb_rushan", "closed")
+    assert h.to_chat(CHANNEL) == []
+
+    # дорогу открыли, есть фото — пост с фото
+    await report(h, ADMIN, "kalaikhumb_rushan", "open", photo=True, comment="Расчистили")
+    posts = h.to_chat(CHANNEL)
+    assert len(posts) == 1 and isinstance(posts[0], SendPhoto) and posts[0].photo == "mid"
+    assert "🟢" in posts[0].caption
+
+    # ссылка из канала открывает карту тракта
+    out = await h.send(PASSENGER, "/start road")
+    assert "Памирский тракт" in out[-1].text
+
+    # сводка по команде админа
+    out = await h.send(ADMIN, "/post")
+    posts = h.to_chat(CHANNEL)
+    assert posts and "Тракт на утро" in posts[0].text and "🟢 открыто" in posts[0].text
+    assert "опубликована" in out[-1].text
+    assert await h.send(PASSENGER, "/post") == []
+
+
+async def test_no_channel_configured(h):
+    await start(h, ADMIN)
+    await report(h, ADMIN, "rushan_khorog", "closed")
+    assert all(isinstance(c.chat_id, int) for c in h.outgoing())
+    out = await h.send(ADMIN, "/post")
+    assert "ROAD_CHANNEL" in out[-1].text
+
+
+async def test_summary_skipped_without_fresh_reports(h):
+    from pamirgo.channel import post_summary
+    async with h.sessionmaker() as s:
+        assert await post_summary(h.bot, CHANNEL, "tg", s) == "empty"
+    assert h.fake.calls == []

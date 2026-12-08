@@ -9,6 +9,8 @@ class Config:
     admin_ids: frozenset[int]
     database_url: str
     db_connect_args: dict
+    road_channel: str | None = None
+    channel_lang: str = "ru"
 
 
 def normalize_db_url(url: str) -> tuple[str, dict]:
@@ -41,4 +43,9 @@ def load_config() -> Config:
     url, connect_args = normalize_db_url(
         os.getenv("DATABASE_URL", "").strip() or "sqlite+aiosqlite:///data/bot.db"
     )
-    return Config(token, admins, url, connect_args)
+    # Канал «Статус тракта»: @username публичного канала или числовой ID (-100...).
+    channel = os.getenv("ROAD_CHANNEL", "").strip() or None
+    channel_lang = os.getenv("CHANNEL_LANG", "ru").strip() or "ru"
+    if channel_lang not in ("ru", "tg"):
+        raise RuntimeError("CHANNEL_LANG должен быть ru или tg")
+    return Config(token, admins, url, connect_args, channel, channel_lang)
