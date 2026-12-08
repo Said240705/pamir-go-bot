@@ -102,3 +102,29 @@ class Complaint(Base):
     reason: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="open")  # open/resolved
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Account(Base):
+    """Регистрация в приложении: выбранная роль и подтверждённый номер.
+
+    Отдельная таблица, а не новые колонки в users: create_all добавляет новые таблицы
+    в существующую базу сам, без миграций.
+    """
+    __tablename__ = "accounts"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), default="passenger")  # passenger/driver
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class DriverProfile(Base):
+    __tablename__ = "driver_profiles"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    car_model: Mapped[str] = mapped_column(String(48))
+    car_color: Mapped[str] = mapped_column(String(24))
+    plate: Mapped[str] = mapped_column(String(16))
+    seats: Mapped[int] = mapped_column(Integer)
+    license_year: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)

@@ -10,10 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from ..events import booking_cancelled, booking_requested
 from ..handlers.common import greeting_key
 from ..i18n import DEFAULT_LANG, LANGUAGES, t
-from ..models import Trip, User
+from ..models import Account, DriverProfile, Trip, User
 from ..places import MAIN_ROUTE, MAIN_SEGMENTS, OTHER_SEGMENTS, PLACES, SEGMENTS, travel_hours
 from ..services import (
-    ServiceError, active_booking, get_or_create_user, cancel_booking, count_driver_trips, count_open_parcels,
+    MAX_SEATS, ServiceError, active_booking, get_or_create_user, cancel_booking, count_driver_trips, count_open_parcels,
     count_upcoming_trips, driver_trips, is_stale, latest_reports, passenger_bookings,
     request_booking, search_trips, segment_reports, trip_bookings, upcoming_trips,
 )
@@ -24,7 +24,7 @@ from .auth import check_init_data
 log = logging.getLogger(__name__)
 PAGE = 20
 # Ключи переводов, которые нужны приложению целиком.
-STRING_PREFIXES = ("app.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.")
+STRING_PREFIXES = ("app.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.", "cur.")
 
 BOT = web.AppKey("bot", Bot)
 TOKEN = web.AppKey("token", str)
@@ -85,6 +85,27 @@ def road_json(lang: str, latest: dict, now: datetime) -> dict:
     return out
 
 
+def experience(lang: str, profile: DriverProfile | None, today) -> str | None:
+    if profile is None:
+        return None
+    years = max(0, today.year - profile.license_year)
+    return t(lang, "app.exp_new") if years < 1 else t(lang, "app.exp", n=plural(lang, years, "year"))
+
+
+async def account_json(session: AsyncSession, user: User) -> dict:
+    account = await session.get(Account, user.id)
+    profile = await session.get(DriverProfile, user.id)
+    return {
+        "registered": account is not None,
+        "role": account.role if account else None,
+        "phone_verified": bool(account and account.phone_verified),
+        "phone": user.phone if account and account.phone_verified else None,
+        "driver": None if profile is None else {
+            "car_model": profile.car_model, "car_color": profile.car_color, "plate": profile.plate,
+            "seats": profile.seats, "license_year": profile.license_year},
+    }
+
+
 def strings(lang: str) -> dict:
     keys = [k for k in LANGUAGES[DEFAULT_LANG] if k.startswith(STRING_PREFIXES)]
     return {k: t(lang, k) for k in keys}
@@ -99,7 +120,10 @@ async def bootstrap(request: web.Request) -> web.Response:
     now = local_now()
     me = await request.app[BOT].me()
     return web.json_response({
-        "me": {"id": user.id, "name": (user.name or "").split(" ")[0], "lang": lang},
+        "me": {"id": user.id, "name": (user.name or "").split(" ")[0], "full_name": user.name or "",
+               "lang": lang, "currency": user.currency},
+        "account": await account_json(session, user),
+        "today": now.date().isoformat(), "max_seats": MAX_SEATS - 1,
         "greeting": t(lang, greeting_key(now.hour)),
         "bot": me.username,
         "strings": strings(lang),
@@ -142,15 +166,22 @@ async def trip_detail(request: web.Request) -> web.Response:
     driver = await session.get(User, trip.driver_id)
     n = await count_driver_trips(session, driver.id)
     booking = await active_booking(session, trip.id, user.id)
-    data = trip_json(lang, trip, local_now().date())
+    profile = await session.get(DriverProfile, driver.id)
+    account = await session.get(Account, driver.id)
+    today = local_now().date()
+    confirmed = booking is not None and booking.status == "confirmed"
+    data = trip_json(lang, trip, today)
     data.update({
         "car": trip.car, "seats_total": trip.seats_total, "own": trip.driver_id == user.id,
         "driver": {"name": (driver.name or "—").split(" ")[0], "trips": n,
-                   "badge": t(lang, "app.driver_new") if n < 2 else plural(lang, n, "trip")},
+                   "badge": t(lang, "app.driver_new") if n < 2 else plural(lang, n, "trip"),
+                   "verified": bool(account and account.phone_verified),
+                   "experience": experience(lang, profile, today)},
         "booking": None if booking is None else {
             "id": booking.id, "status": booking.status, "seats": booking.seats,
-            # телефон водителя — только после подтверждения брони
-            "phone": trip.phone if booking.status == "confirmed" else None},
+            # телефон и госномер водителя — только после подтверждения брони
+            "phone": trip.phone if confirmed else None,
+            "plate": profile.plate if confirmed and profile else None},
     })
     return web.json_response(data)
 

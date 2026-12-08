@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..i18n import all_variants, t
 from ..models import Trip, User
 from ..places import PLACES
-from ..services import MAX_SEATS, count_driver_trips, count_parcels_on_route, create_trip
+from ..services import (
+    MAX_SEATS, count_driver_trips, count_parcels_on_route, create_trip, get_account, verify_phone,
+)
 from ..timeutil import local_now
 from ..ui import TEXT_INPUT, btn, cancel_row, kb, main_menu, numbers_kb, places_kb, trip_card, yes_no_kb
 from .common import show
@@ -244,7 +246,12 @@ async def got_phone(message: Message, state: FSMContext, session: AsyncSession,
         phone = normalize_phone(message.text)
     if phone is None:
         return await message.answer(t(lang, "tc.phone_bad"))
-    user.phone = phone
+    if message.contact and message.contact.user_id == message.from_user.id:
+        await verify_phone(session, user, phone)  # свой номер из Telegram — подтверждён
+    else:
+        account = await get_account(session, user.id)
+        if account is None or not account.phone_verified:  # подтверждённый номер не затираем
+            user.phone = phone
     await state.update_data(phone=phone)
     await state.set_state(TripForm.confirm)
     data = await state.get_data()

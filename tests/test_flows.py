@@ -343,3 +343,14 @@ async def test_summary_skipped_without_fresh_reports(h):
     async with h.sessionmaker() as s:
         assert await post_summary(h.bot, CHANNEL, "tg", s) == "empty"
     assert h.fake.calls == []
+
+
+async def test_bot_contact_verifies_phone(h):
+    from pamirgo.models import Account
+    await start(h, PASSENGER)
+    out = await h.send(PASSENGER, contact=Contact(phone_number="992931112233", first_name="P", user_id=999))
+    assert "собственный" in out[-1].text
+    out = await h.send(PASSENGER, contact=Contact(phone_number="992931112233", first_name="P", user_id=PASSENGER))
+    assert "подтверждён" in out[-1].text
+    async with h.sessionmaker() as s:
+        assert (await s.get(Account, PASSENGER)).phone_verified

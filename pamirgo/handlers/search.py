@@ -1,22 +1,18 @@
-from html import escape
-
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..events import booking_requested
+from ..events import booking_confirmed, booking_rejected, booking_requested
 from ..i18n import all_variants, t
 from ..models import Trip, User
-from ..notify import notify
 from ..places import PLACES
 from ..services import (
     ServiceError, confirm_booking, count_driver_trips, reject_booking, request_booking, search_trips,
 )
 from ..timeutil import local_now
 from ..ui import (
-    btn, cancel_row, day_label, fmt_date, fmt_time, kb, numbers_kb, place, places_kb, trip_button_text,
-    trip_card, user_link,
+    btn, cancel_row, kb, numbers_kb, place, places_kb, trip_button_text, trip_card, user_link,
 )
 from .common import show
 
@@ -123,13 +119,7 @@ async def accept(cb: CallbackQuery, session: AsyncSession, bot: Bot, user: User,
     except ServiceError as e:
         return await cb.answer(t(lang, f"bk.err.{e.code}"), show_alert=True)
     passenger = await session.get(User, booking.passenger_id)
-    pl = passenger.lang or "ru"
-    await notify(
-        bot, passenger.id,
-        t(pl, "bk.confirmed_passenger", frm=place(pl, trip.from_place), to=place(pl, trip.to_place),
-          date=day_label(pl, trip.depart_at), time=fmt_time(trip.depart_at), car=escape(trip.car),
-          phone=trip.phone, who=user_link(user)),
-    )
+    await booking_confirmed(bot, session, user, booking, trip)
     await show(cb, t(lang, "bk.confirmed_driver", who=user_link(passenger), seats=booking.seats,
                      left=trip.seats_free))
 
@@ -140,9 +130,5 @@ async def reject(cb: CallbackQuery, session: AsyncSession, bot: Bot, user: User,
         booking, trip = await reject_booking(session, int(cb.data.split(":")[1]), user.id)
     except ServiceError as e:
         return await cb.answer(t(lang, f"bk.err.{e.code}"), show_alert=True)
-    passenger = await session.get(User, booking.passenger_id)
-    pl = passenger.lang or "ru"
-    await notify(bot, passenger.id,
-                 t(pl, "bk.rejected_passenger", frm=place(pl, trip.from_place),
-                   to=place(pl, trip.to_place), date=fmt_date(trip.depart_at)))
+    await booking_rejected(bot, session, booking, trip)
     await show(cb, t(lang, "bk.rejected_driver"))

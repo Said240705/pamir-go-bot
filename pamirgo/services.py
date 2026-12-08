@@ -9,11 +9,14 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import Booking, Complaint, Parcel, ParcelOffer, RoadReport, Trip, User
+from .models import Account, Booking, Complaint, DriverProfile, Parcel, ParcelOffer, RoadReport, Trip, User
 
 REPORT_COOLDOWN = timedelta(minutes=30)
 REPORT_STALE_AFTER = timedelta(hours=24)
 MAX_SEATS = 8
+MAX_PRICE = 1_000_000
+MAX_DAYS_AHEAD = 60
+FIRST_LICENSE_YEAR = 1960
 
 
 class ServiceError(Exception):
@@ -493,3 +496,81 @@ async def stats(session: AsyncSession, now: datetime) -> dict[str, int]:
         "reports": await session.scalar(select(func.count(RoadReport.id)).where(
             RoadReport.created_at >= now - timedelta(hours=24))) or 0,
     }
+
+
+# ---------- аккаунт в приложении ----------
+
+async def get_account(session: AsyncSession, user_id: int) -> Account | None:
+    return await session.get(Account, user_id)
+
+
+async def register(session: AsyncSession, user_id: int, role: str) -> Account:
+    """Выбор роли при первом входе и переключатель «Пассажир / Водитель» потом."""
+    if role not in ("passenger", "driver"):
+        raise ServiceError("bad_role")
+    account = await session.get(Account, user_id)
+    if account is None:
+        account = Account(user_id=user_id, role=role)
+        session.add(account)
+    account.role = role
+    await session.flush()
+    return account
+
+
+async def verify_phone(session: AsyncSession, user: User, phone: str) -> Account:
+    """Номер, который Telegram передал с аккаунта пользователя, — считается подтверждённым."""
+    account = await session.get(Account, user.id)
+    if account is None:
+        account = Account(user_id=user.id, role="passenger")
+        session.add(account)
+    user.phone = phone
+    account.phone_verified = True
+    await session.flush()
+    return account
+
+
+async def save_driver_profile(session: AsyncSession, user_id: int, *, car_model: str, car_color: str,
+                              plate: str, seats: int, license_year: int, today: date) -> DriverProfile:
+    account = await session.get(Account, user_id)
+    if account is None or not account.phone_verified:
+        raise ServiceError("phone_required")
+    car_model, car_color = car_model.strip()[:48], car_color.strip()[:24]
+    plate = " ".join(plate.upper().split())[:16]
+    if not car_model or not car_color or len(plate) < 4:
+        raise ServiceError("bad_profile")
+    if not 1 <= seats <= MAX_SEATS - 1:
+        raise ServiceError("bad_seats")
+    if not FIRST_LICENSE_YEAR <= license_year <= today.year:
+        raise ServiceError("bad_year")
+    profile = await session.get(DriverProfile, user_id)
+    if profile is None:
+        profile = DriverProfile(user_id=user_id, car_model=car_model, car_color=car_color, plate=plate,
+                                seats=seats, license_year=license_year)
+        session.add(profile)
+    else:
+        profile.car_model, profile.car_color, profile.plate = car_model, car_color, plate
+        profile.seats, profile.license_year = seats, license_year
+    profile.updated_at = datetime.combine(today, datetime.min.time())
+    await session.flush()
+    return profile
+
+
+async def publish_trip(session: AsyncSession, user: User, *, from_place: str, to_place: str,
+                       depart_at: datetime, seats: int, price: int, takes_parcels: bool,
+                       now: datetime) -> Trip:
+    """Поездка из приложения: машина и телефон берутся из профиля водителя."""
+    account = await session.get(Account, user.id)
+    profile = await session.get(DriverProfile, user.id)
+    if account is None or not account.phone_verified or not user.phone:
+        raise ServiceError("phone_required")
+    if profile is None:
+        raise ServiceError("profile_required")
+    if depart_at < now or depart_at > now + timedelta(days=MAX_DAYS_AHEAD):
+        raise ServiceError("bad_date")
+    if not 0 < price <= MAX_PRICE:
+        raise ServiceError("bad_price")
+    return await create_trip(
+        session, driver_id=user.id, from_place=from_place, to_place=to_place, depart_at=depart_at,
+        car=f"{profile.car_model}, {profile.car_color}", seats=seats, price=price,
+        currency=user.currency, takes_parcels=takes_parcels, phone=user.phone)
+

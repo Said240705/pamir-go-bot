@@ -1,12 +1,14 @@
-"""Уведомления о бронях. Общие для бота и Mini App, чтобы водитель получал одно и то же."""
+"""Уведомления о бронях и поездках. Общие для бота и Mini App, чтобы люди получали одно и то же."""
+
+from html import escape
 
 from aiogram import Bot
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .i18n import t
-from .models import Booking, Trip, User
+from .models import Booking, DriverProfile, Trip, User
 from .notify import notify
-from .ui import btn, fmt_date, fmt_time, kb, place, user_link
+from .ui import btn, day_label, fmt_date, fmt_time, kb, place, user_link
 
 
 async def booking_requested(bot: Bot, session: AsyncSession, passenger: User,
@@ -30,3 +32,31 @@ async def booking_cancelled(bot: Bot, session: AsyncSession, passenger: User,
                                    frm=place(dl, trip.from_place), to=place(dl, trip.to_place),
                                    date=fmt_date(trip.depart_at), time=fmt_time(trip.depart_at),
                                    seats=booking.seats))
+
+
+async def booking_confirmed(bot: Bot, session: AsyncSession, driver: User, booking: Booking, trip: Trip) -> None:
+    passenger = await session.get(User, booking.passenger_id)
+    pl = passenger.lang or "ru"
+    text = t(pl, "bk.confirmed_passenger", frm=place(pl, trip.from_place), to=place(pl, trip.to_place),
+             date=day_label(pl, trip.depart_at), time=fmt_time(trip.depart_at), car=escape(trip.car),
+             phone=trip.phone, who=user_link(driver))
+    profile = await session.get(DriverProfile, driver.id)
+    if profile is not None:  # госномер — тоже только после подтверждения
+        text += "\n" + t(pl, "bk.plate", plate=escape(profile.plate))
+    await notify(bot, passenger.id, text)
+
+
+async def booking_rejected(bot: Bot, session: AsyncSession, booking: Booking, trip: Trip) -> None:
+    passenger = await session.get(User, booking.passenger_id)
+    pl = passenger.lang or "ru"
+    await notify(bot, passenger.id, t(pl, "bk.rejected_passenger", frm=place(pl, trip.from_place),
+                                      to=place(pl, trip.to_place), date=fmt_date(trip.depart_at)))
+
+
+async def trip_cancelled(bot: Bot, session: AsyncSession, trip: Trip, bookings: list[Booking]) -> None:
+    for b in bookings:
+        p = await session.get(User, b.passenger_id)
+        pl = p.lang or "ru"
+        await notify(bot, p.id, t(pl, "trip.cancelled_passenger", frm=place(pl, trip.from_place),
+                                  to=place(pl, trip.to_place), date=fmt_date(trip.depart_at),
+                                  time=fmt_time(trip.depart_at)))

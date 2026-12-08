@@ -14,12 +14,15 @@ from urllib.parse import parse_qsl
 MAX_AGE = 24 * 3600  # старше суток — просим открыть приложение заново
 
 
-def check_init_data(init_data: str, bot_token: str, now: float | None = None) -> dict | None:
-    """Возвращает данные пользователя Telegram или None, если подпись неверна или устарела."""
-    if not init_data:
+def verify_signed(data: str, bot_token: str, now: float | None = None) -> dict[str, str] | None:
+    """Проверить подписанную Telegram строку (initData или ответ requestContact).
+
+    Возвращает поля без hash или None, если подпись неверна или данные старше суток.
+    """
+    if not data:
         return None
     try:
-        pairs = dict(parse_qsl(init_data, keep_blank_values=True, strict_parsing=True))
+        pairs = dict(parse_qsl(data, keep_blank_values=True, strict_parsing=True))
     except ValueError:
         return None
     received = pairs.pop("hash", "")
@@ -30,19 +33,40 @@ def check_init_data(init_data: str, bot_token: str, now: float | None = None) ->
         return None
     try:
         auth_date = int(pairs.get("auth_date", "0"))
-        user = json.loads(pairs.get("user", ""))
     except ValueError:
         return None
-    if (now or time.time()) - auth_date > MAX_AGE or not isinstance(user, dict) or "id" not in user:
+    if (now or time.time()) - auth_date > MAX_AGE:
         return None
-    return user
+    return pairs
 
 
-def sign_init_data(user: dict, bot_token: str, auth_date: int | None = None) -> str:
-    """Подписать initData так же, как Telegram. Нужна для тестов и локального просмотра."""
+def _json_field(pairs: dict[str, str] | None, field: str) -> dict | None:
+    if pairs is None:
+        return None
+    try:
+        value = json.loads(pairs.get(field, ""))
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) and value.get("user_id" if field == "contact" else "id") else None
+
+
+def check_init_data(init_data: str, bot_token: str, now: float | None = None) -> dict | None:
+    """Данные пользователя Telegram из initData или None."""
+    return _json_field(verify_signed(init_data, bot_token, now), "user")
+
+
+def check_contact(response: str, bot_token: str, now: float | None = None) -> dict | None:
+    """Контакт из WebApp.requestContact: {phone_number, user_id, ...} или None."""
+    return _json_field(verify_signed(response, bot_token, now), "contact")
+
+
+def sign_init_data(user: dict, bot_token: str, auth_date: int | None = None, field: str = "user") -> str:
+    """Подписать данные так же, как Telegram. Нужна для тестов и локального просмотра."""
     from urllib.parse import urlencode
-    pairs = {"auth_date": str(auth_date or int(time.time())), "query_id": "test",
-             "user": json.dumps(user, ensure_ascii=False, separators=(",", ":"))}
+    pairs = {"auth_date": str(auth_date or int(time.time())),
+             field: json.dumps(user, ensure_ascii=False, separators=(",", ":"))}
+    if field == "user":
+        pairs["query_id"] = "test"
     check_string = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
     secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
     pairs["hash"] = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
