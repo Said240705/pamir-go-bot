@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: InterX; src: url("file:///usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"); }
+@font-face { font-family: InterB; src: url("file:///usr/share/fonts/opentype/inter/Inter-Bold.otf"); }
+@font-face { font-family: InterS; src: url("file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf"); }
+@font-face { font-family: InterM; src: url("file:///usr/share/fonts/opentype/inter/Inter-Medium.otf"); }
+body { margin: 0; }
+#b { width: 1280px; height: 720px; background: #0B1524; position: relative; overflow: hidden; font-family: InterM, sans-serif; color: #fff; }
+.glow { position: absolute; width: 760px; height: 760px; right: -220px; top: -260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(18,194,176,.22) 0%, rgba(18,194,176,0) 65%); }
+.mtn { position: absolute; left: 0; bottom: 0; }
+.brand { position: absolute; left: 72px; top: 64px; display: flex; align-items: center; gap: 16px; }
+.tile { width: 56px; height: 56px; border-radius: 15px; background: #12C2B0; display: flex; align-items: center; justify-content: center; }
+.brand span { font-family: InterX; font-size: 30px; letter-spacing: -.8px; }
+.live { position: absolute; left: 72px; top: 160px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px;
+  border-radius: 999px; background: rgba(18,194,176,.14); color: #5EE3D4; font-family: InterS; font-size: 19px; letter-spacing: .4px; }
+.live i { width: 10px; height: 10px; border-radius: 50%; background: #12C2B0; box-shadow: 0 0 0 5px rgba(18,194,176,.25); }
+h1 { position: absolute; left: 72px; top: 214px; margin: 0; font-family: InterX; font-weight: normal; font-size: 72px; line-height: 1; letter-spacing: -2.5px; }
+h1 em { font-style: normal; color: #12C2B0; }
+.sub { position: absolute; left: 74px; top: 454px; width: 600px; font-size: 23px; line-height: 1.4; color: #9FB0C6; }
+.legend { position: absolute; left: 72px; bottom: 72px; display: flex; gap: 12px; }
+.chip { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: #15243A; font-family: InterS; font-size: 20px; color: #E6EEF7; }
+.chip i { width: 12px; height: 12px; border-radius: 50%; }
+.card { position: absolute; right: 72px; top: 64px; width: 420px; height: 592px; box-sizing: border-box; border-radius: 32px;
+  background: rgba(21,36,58,.86); border: 1px solid #22344F; padding: 34px 36px; backdrop-filter: blur(4px); }
+.card h3 { margin: 0 0 6px; font-family: InterB; font-size: 22px; font-weight: normal; }
+.card .upd { font-size: 16px; color: #7F93AE; margin-bottom: 22px; }
+.stop { display: flex; align-items: center; gap: 18px; font-family: InterS; font-size: 22px; height: 30px; }
+.stop b { width: 18px; height: 18px; border-radius: 50%; border: 4px solid #fff; box-sizing: border-box; flex-shrink: 0; margin: 0 5px; }
+.stop.big b { width: 28px; height: 28px; margin-left: 0; border-width: 6px; border-color: #12C2B0; margin: 0; }
+.seg { display: flex; align-items: center; gap: 22px; height: 66px; margin-left: 11px; }
+.seg s { width: 6px; height: 100%; border-radius: 3px; flex-shrink: 0; }
+.seg span { font-size: 17px; color: #9FB0C6; }
+.seg span em { font-style: normal; font-family: InterS; }
+</style></head>
+<body>
+<div id="b">
+  <div class="glow"></div>
+  <svg class="mtn" width="1280" height="260" viewBox="0 0 1280 260">
+    <path d="M0 260 L0 170 L120 110 L210 150 L330 60 L430 130 L520 95 L640 180 L760 120 L900 190 L1280 140 L1280 260 Z" fill="#0F1C2E"/>
+    <path d="M0 260 L0 220 L160 185 L300 215 L470 180 L620 225 L800 200 L1280 230 L1280 260 Z" fill="#122237"/>
+  </svg>
+
+  <div class="brand">
+    <div class="tile"><svg width="24" height="37" viewBox="30 18 42 64"><path fill="#0B1524" fill-rule="evenodd" d="M30 50 L51 18 L72 50 A21 21 0 0 1 30 50 Z M53.5 42.5 a8 8 0 1 0 0 16 a8 8 0 1 0 0 -16 Z"/><path fill="#0B1524" d="M30 50 L45 27.1 L45 82 L30 82 Z"/></svg></div>
+    <span>pamir go</span>
+  </div>
+  <div class="live"><i></i>LIVE · ОТ ВОДИТЕЛЕЙ И ЖИТЕЛЕЙ</div>
+  <h1>Статус<br><em>Памирского</em><br>тракта</h1>
+  <div class="sub">Обвалы, сели и ремонт — узнайте до выезда.<br>Видите что-то в пути? Сообщите в&nbsp;<span style="color:#fff">@PamirGoo_bot</span></div>
+  <div class="legend">
+    <span class="chip"><i style="background:#22C55E"></i>открыто</span>
+    <span class="chip"><i style="background:#F5B400"></i>затруднено</span>
+    <span class="chip"><i style="background:#EF4444"></i>закрыто</span>
+  </div>
+
+  <div class="card">
+    <h3>Душанбе → Хорог</h3>
+    <div class="upd">пример сводки на утро</div>
+    <div class="stop big"><b></b>Душанбе</div>
+    <div class="seg"><s style="background:#22C55E"></s><span><em style="color:#4ADE80">открыто</em> · 2 ч назад</span></div>
+    <div class="stop"><b></b>Кулоб</div>
+    <div class="seg"><s style="background:#22C55E"></s><span><em style="color:#4ADE80">открыто</em> · 1 ч назад</span></div>
+    <div class="stop"><b></b>Калаи-Хумб</div>
+    <div class="seg"><s style="background:#F5B400"></s><span><em style="color:#FACC15">затруднено</em> · ремонт</span></div>
+    <div class="stop"><b></b>Рушан</div>
+    <div class="seg"><s style="background:#EF4444"></s><span><em style="color:#F87171">закрыто</em> · сель у Барсема</span></div>
+    <div class="stop big"><b></b>Хорог</div>
+  </div>
+</div>
+</body></html>
