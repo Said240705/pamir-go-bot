@@ -209,6 +209,7 @@ h2 { font-size: 20px; letter-spacing: -.3px; margin: 26px 16px 12px; }
 .opt + .opt { border-top: 1px solid var(--line); }
 .opt.on { color: var(--brand-ink); font-weight: 750; }
 .opt[disabled] { opacity: .35; }
+.chip[disabled] { opacity: .35; pointer-events: none; }
 .toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + var(--safe-bottom)); z-index: 20; background: var(--navy); color: #fff;
   padding: 14px 16px; border-radius: 16px; font-size: 15px; white-space: pre-line; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: up .2s ease; }
 .dark .toast { background: #22344F; }

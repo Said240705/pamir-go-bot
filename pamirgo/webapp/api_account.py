@@ -7,10 +7,10 @@ from aiohttp import web
 from ..events import booking_confirmed, booking_rejected, trip_cancelled
 from ..handlers.trip_create import normalize_phone
 from ..i18n import LANGUAGES
-from ..models import Account, Trip
+from ..models import Account, DriverProfile, Trip
 from ..places import CURRENCIES, PLACES
 from ..services import (
-    ServiceError, cancel_trip, confirm_booking, count_parcels_on_route, publish_trip, register,
+    ServiceError, cancel_trip, confirm_booking, count_parcels_on_route, driver_ready, publish_trip, register,
     reject_booking, save_driver_profile, trip_bookings, verify_phone,
 )
 from ..timeutil import local_now
@@ -41,7 +41,8 @@ async def ok_account(request: web.Request) -> web.Response:
 
 async def require_driver(request: web.Request) -> Account:
     account = await request[SESSION].get(Account, request[USER].id)
-    if account is None or account.role != "driver":
+    profile = await request[SESSION].get(DriverProfile, request[USER].id)
+    if account is None or account.role != "driver" or not driver_ready(account, profile):
         raise _json_error("not_driver", 403)
     return account
 
@@ -141,7 +142,7 @@ async def manage_trip(request: web.Request) -> web.Response:
 
 
 async def answer_booking(request: web.Request) -> web.Response:
-    await require_driver(request)
+    # Режим не проверяем: свои поездки водитель ведёт, даже если переключился в «Пассажир».
     session, user, bot = request[SESSION], request[USER], request.app[BOT]
     booking_id = request.match_info["id"]
     if not booking_id.isdigit():
@@ -162,7 +163,6 @@ async def answer_booking(request: web.Request) -> web.Response:
 
 
 async def cancel_own_trip(request: web.Request) -> web.Response:
-    await require_driver(request)
     trip = await own_trip(request)
     session = request[SESSION]
     trip, bookings = await cancel_trip(session, trip.id, request[USER].id)

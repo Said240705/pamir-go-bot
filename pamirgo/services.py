@@ -504,11 +504,22 @@ async def get_account(session: AsyncSession, user_id: int) -> Account | None:
     return await session.get(Account, user_id)
 
 
+ROLE_NONE = ""  # аккаунт есть (например, номер уже подтверждён), но роль ещё не выбрана
+
+
+def driver_ready(account: Account | None, profile: DriverProfile | None) -> bool:
+    """Водителем становятся только после обоих шагов: номер подтверждён и профиль машины заполнен."""
+    return bool(account and account.phone_verified and profile is not None)
+
+
 async def register(session: AsyncSession, user_id: int, role: str) -> Account:
-    """Выбор роли при первом входе и переключатель «Пассажир / Водитель» потом."""
+    """Выбор роли «Пассажир» при первом входе и переключатель «Пассажир / Водитель» потом.
+    Режим водителя включается только после регистрации водителя (номер + машина)."""
     if role not in ("passenger", "driver"):
         raise ServiceError("bad_role")
     account = await session.get(Account, user_id)
+    if role == "driver" and not driver_ready(account, await session.get(DriverProfile, user_id)):
+        raise ServiceError("driver_incomplete")
     if account is None:
         account = Account(user_id=user_id, role=role)
         session.add(account)
@@ -521,7 +532,7 @@ async def verify_phone(session: AsyncSession, user: User, phone: str) -> Account
     """Номер, который Telegram передал с аккаунта пользователя, — считается подтверждённым."""
     account = await session.get(Account, user.id)
     if account is None:
-        account = Account(user_id=user.id, role="passenger")
+        account = Account(user_id=user.id, role=ROLE_NONE)
         session.add(account)
     user.phone = phone
     account.phone_verified = True
@@ -551,6 +562,7 @@ async def save_driver_profile(session: AsyncSession, user_id: int, *, car_model:
         profile.car_model, profile.car_color, profile.plate = car_model, car_color, plate
         profile.seats, profile.license_year = seats, license_year
     profile.updated_at = datetime.combine(today, datetime.min.time())
+    account.role = "driver"  # последний шаг регистрации водителя включает режим водителя
     await session.flush()
     return profile
 

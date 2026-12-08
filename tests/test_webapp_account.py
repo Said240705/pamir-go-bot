@@ -39,7 +39,6 @@ PROFILE = {"car_model": "Toyota Prado", "car_color": "белый", "plate": "010
 
 
 async def make_driver(app, uid=DRIVER):
-    await app.post("/api/register", json={"role": "driver"}, headers=h(uid))
     r = await app.post("/api/phone", json={"response": contact(uid)}, headers=h(uid))
     assert r.status == 200
     r = await app.put("/api/driver", json=PROFILE, headers=h(uid))
@@ -74,14 +73,16 @@ async def test_onboarding_and_phone(app):
 
 
 async def test_driver_needs_phone_and_profile(app):
-    await app.post("/api/register", json={"role": "driver"}, headers=h(DRIVER))
+    r = await app.post("/api/register", json={"role": "driver"}, headers=h(DRIVER))
+    assert (await r.json())["error"] == "driver_incomplete"
     r = await app.put("/api/driver", json=PROFILE, headers=h(DRIVER))
     assert (await r.json())["error"] == "phone_required"
     r = await app.post("/api/trips", json=trip_body(), headers=h(DRIVER))
-    assert (await r.json())["error"] == "phone_required"
+    assert r.status == 403
 
     acc = await make_driver(app)
     assert acc["driver"]["plate"] == "0101 AB 01"
+    assert acc["registered"] and acc["role"] == "driver"
     r = await app.put("/api/driver", json={**PROFILE, "license_year": 1900}, headers=h(DRIVER))
     assert (await r.json())["error"] == "bad_year"
 
@@ -115,7 +116,7 @@ async def test_create_manage_accept_cancel(app):
     assert (await app.get(f"/api/driver/trips/{trip['id']}", headers=h(PASSENGER))).status == 404
 
     bid = m["bookings"][0]["id"]
-    assert (await app.post(f"/api/driver/bookings/{bid}/accept", headers=h(PASSENGER))).status == 403
+    assert (await app.post(f"/api/driver/bookings/{bid}/accept", headers=h(PASSENGER))).status != 200
     app.fake.calls.clear()
     r = await app.post(f"/api/driver/bookings/{bid}/accept", headers=h(DRIVER))
     assert (await r.json()) == {"status": "confirmed", "seats_free": 1}
@@ -137,3 +138,43 @@ async def test_settings(app):
     boot = await (await app.get("/api/bootstrap", headers=h(PASSENGER))).json()
     assert boot["me"]["lang"] == "tg" and boot["me"]["currency"] == "RUB"
     assert boot["strings"]["app.tab.home"] == "Асосӣ"
+
+
+async def test_unfinished_driver_is_not_registered(app):
+    """Баг: выбрал «Я водитель», нажал «Назад» — и попал на главную без регистрации."""
+    acc = await (await app.post("/api/phone", json={"response": contact(DRIVER)}, headers=h(DRIVER))).json()
+    assert acc["account"]["phone_verified"] and acc["account"]["registered"] is False
+
+    boot = await (await app.get("/api/bootstrap", headers=h(DRIVER))).json()
+    assert boot["account"]["registered"] is False and boot["account"]["role"] is None
+
+    # после машины — сразу водитель; переключение в пассажира и обратно без повторной регистрации
+    r = await app.put("/api/driver", json=PROFILE, headers=h(DRIVER))
+    assert (await r.json())["account"]["role"] == "driver"
+    r = await app.post("/api/register", json={"role": "passenger"}, headers=h(DRIVER))
+    assert (await r.json())["account"]["role"] == "passenger"
+    r = await app.post("/api/register", json={"role": "driver"}, headers=h(DRIVER))
+    assert (await r.json())["account"]["role"] == "driver"
+
+
+async def test_legacy_incomplete_driver_chooses_again(app, sessionmaker):
+    """Аккаунт, который старая версия успела пометить водителем без номера и машины."""
+    from pamirgo.models import Account
+    await app.get("/api/bootstrap", headers=h(DRIVER))
+    async with sessionmaker() as session:
+        session.add(Account(user_id=DRIVER, role="driver"))
+        await session.commit()
+    boot = await (await app.get("/api/bootstrap", headers=h(DRIVER))).json()
+    assert boot["account"]["registered"] is False
+    assert (await app.post("/api/trips", json=trip_body(), headers=h(DRIVER))).status == 403
+
+
+async def test_driver_manages_own_trip_in_passenger_mode(app):
+    await make_driver(app)
+    trip = (await (await app.post("/api/trips", json=trip_body(), headers=h(DRIVER))).json())["trip"]
+    await app.post("/api/register", json={"role": "passenger"}, headers=h(PASSENGER))
+    await app.post(f"/api/trips/{trip['id']}/book", json={"seats": 1}, headers=h(PASSENGER))
+    await app.post("/api/register", json={"role": "passenger"}, headers=h(DRIVER))
+    m = await (await app.get(f"/api/driver/trips/{trip['id']}", headers=h(DRIVER))).json()
+    r = await app.post(f"/api/driver/bookings/{m['bookings'][0]['id']}/accept", headers=h(DRIVER))
+    assert r.status == 200

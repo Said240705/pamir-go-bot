@@ -14,7 +14,7 @@ from ..models import Account, DriverProfile, Trip, User
 from ..places import MAIN_ROUTE, MAIN_SEGMENTS, OTHER_SEGMENTS, PLACES, SEGMENTS, travel_hours
 from ..services import (
     MAX_SEATS, ServiceError, active_booking, get_or_create_user, cancel_booking, count_driver_trips, count_open_parcels,
-    count_upcoming_trips, driver_trips, is_stale, latest_reports, passenger_bookings,
+    count_upcoming_trips, driver_ready, driver_trips, is_stale, latest_reports, passenger_bookings,
     request_booking, search_trips, segment_reports, trip_bookings, upcoming_trips,
 )
 from ..timeutil import local_now
@@ -95,9 +95,12 @@ def experience(lang: str, profile: DriverProfile | None, today) -> str | None:
 async def account_json(session: AsyncSession, user: User) -> dict:
     account = await session.get(Account, user.id)
     profile = await session.get(DriverProfile, user.id)
+    role = (account.role or None) if account else None
+    if role == "driver" and not driver_ready(account, profile):
+        role = None  # недозаполненный водитель (старые версии) — снова выбирает роль
     return {
-        "registered": account is not None,
-        "role": account.role if account else None,
+        "registered": role in ("passenger", "driver"),
+        "role": role,
         "phone_verified": bool(account and account.phone_verified),
         "phone": user.phone if account and account.phone_verified else None,
         "driver": None if profile is None else {
@@ -123,7 +126,7 @@ async def bootstrap(request: web.Request) -> web.Response:
         "me": {"id": user.id, "name": (user.name or "").split(" ")[0], "full_name": user.name or "",
                "lang": lang, "currency": user.currency},
         "account": await account_json(session, user),
-        "today": now.date().isoformat(), "max_seats": MAX_SEATS - 1,
+        "today": now.date().isoformat(), "now": now.strftime("%H:%M"), "max_seats": MAX_SEATS - 1,
         "greeting": t(lang, greeting_key(now.hour)),
         "bot": me.username,
         "strings": strings(lang),
