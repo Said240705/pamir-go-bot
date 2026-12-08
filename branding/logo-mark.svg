@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 18 42 64" width="420" height="640">
+  <!-- Знак Pamir Go: буква «p», верх — горная вершина, отверстие — метка на карте -->
+  <path fill="#0B1524" fill-rule="evenodd" d="M30 50 L51 18 L72 50 A21 21 0 0 1 30 50 Z M53.5 42.5 a8 8 0 1 0 0 16 a8 8 0 1 0 0 -16 Z"/>
+  <path fill="#0B1524" d="M30 50 L45 27.1 L45 82 L30 82 Z"/>
+</svg>
