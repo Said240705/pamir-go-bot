@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .models import Account, Favorite, Listing, ListingView, Notice, Photo, Setting, User
 from .places import CURRENCIES, PLACES
 from .services import ServiceError, is_registered
+from .timeutil import local_now
 
 CATEGORIES = ["rent", "rent_need", "sell", "buy", "job", "service"]
 CATEGORY_EMOJI = {"rent": "🏠", "rent_need": "🔑", "sell": "🏷", "buy": "🛒", "job": "💼", "service": "🛠"}
@@ -47,6 +48,11 @@ PHOTO_MAX_BYTES = 1_500_000
 PHOTOS_PER_DAY = 40
 MOD_PHOTOS_PER_DAY = 500
 PHOTO_ORPHAN_AFTER = timedelta(days=1)
+MOD_REASONS = ("photo", "text", "price", "category", "contact", "duplicate", "forbidden")
+NOTE_MAX = 300
+SOLD = ("here", "other")
+OWN_STATUSES = ("active", "closed", "archived", "pending", "draft", "fix")
+ARCHIVE_STATUSES = ("closed", "archived")
 
 
 # ---------- фото ----------
@@ -119,7 +125,7 @@ async def listing_photos(session: AsyncSession, listing_ids: list[int]) -> dict[
 async def cleanup_media(session: AsyncSession, media_dir: Path, now: datetime) -> int:
     """Удаляет файлы: брошенные при подаче, удалённые объявления и давно истёкшие."""
     old = await session.scalars(select(Listing).where(
-        Listing.status.in_(["active", "closed"]), Listing.expires_at < now - KEEP_EXPIRED))
+        Listing.status.in_(["active", "closed", "archived"]), Listing.expires_at < now - KEEP_EXPIRED))
     for listing in old:
         listing.status = "deleted"
     drafts = await session.scalars(select(Listing).where(
@@ -376,7 +382,7 @@ async def add_draft_photo(session: AsyncSession, listing: Listing, photo: Photo)
 
 async def editable_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool) -> Listing:
     listing = await session.get(Listing, listing_id)
-    if (listing is None or listing.status in ("deleted", "removed") or
+    if (listing is None or listing.status not in ("active", "pending", "draft", "fix") or
             (listing.user_id != user_id and not mod)):
         raise ServiceError("not_found")
     return listing
@@ -397,6 +403,10 @@ async def update_listing(session: AsyncSession, listing_id: int, user: User, dat
     await _attach(session, listing, photos)
     if listing.status == "draft":  # публикация черновика
         listing.status, listing.created_at, listing.expires_at = "active", now, now + LIFETIME
+    elif listing.status == "fix" and not mod:
+        listing.status = "pending"  # автор исправил — снова к модератору
+    elif listing.status == "fix" and mod:
+        listing.status, listing.mod_note = "active", None
     elif premod and not mod and listing.status == "active":
         listing.status = "pending"  # правку без проверки не пропускаем
     return listing
@@ -478,27 +488,55 @@ async def count_new_listings(session: AsyncSession, since: datetime, now: dateti
 
 async def my_listings(session: AsyncSession, user_id: int) -> list[Listing]:
     return list(await session.scalars(select(Listing).where(
-        Listing.user_id == user_id, Listing.status.in_(["active", "closed", "pending", "draft"]))
+        Listing.user_id == user_id, Listing.status.in_([*OWN_STATUSES, "removed"]))
         .order_by(Listing.created_at.desc()).limit(100)))
 
 
 async def own_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool = False) -> Listing:
     listing = await session.get(Listing, listing_id)
-    if (listing is None or listing.status not in ("active", "closed", "pending", "draft") or
+    if (listing is None or listing.status not in OWN_STATUSES or
             (listing.user_id != user_id and not mod)):
         raise ServiceError("not_found")
     return listing
 
 
-async def close_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool = False) -> Listing:
+async def close_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool = False,
+                        sold: str | None = None) -> Listing:
+    """«Снять с публикации» — объявление уходит в архив, его можно вернуть."""
     listing = await own_listing(session, listing_id, user_id, mod)
-    listing.status = "closed"
+    if listing.status not in ("active", "pending", "fix"):
+        raise ServiceError("already")
+    listing.status, listing.sold = "closed", sold if sold in SOLD else None
     return listing
 
 
-async def delete_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool = False) -> None:
+async def delete_listing(session: AsyncSession, listing_id: int, user_id: int, mod: bool = False) -> str:
+    """Первое удаление — в архив (можно передумать), удаление из архива — насовсем."""
     listing = await own_listing(session, listing_id, user_id, mod)
-    listing.status = "deleted"
+    listing.status = "deleted" if listing.status in ARCHIVE_STATUSES or listing.status == "draft" else "archived"
+    return listing.status
+
+
+def in_archive(listing: Listing, now: datetime) -> bool:
+    return listing.status in ARCHIVE_STATUSES or listing.status == "active" and listing.expires_at <= now
+
+
+async def restore_listing(session: AsyncSession, listing_id: int, user_id: int, now: datetime, *,
+                          mod: bool = False, premod: bool = False) -> Listing:
+    """Вернуть из архива: снова на 30 дней. Место в ленте не меняется — «Поднять» отдельно, раз в неделю."""
+    listing = await own_listing(session, listing_id, user_id, mod)
+    if not in_archive(listing, now):
+        raise ServiceError("already")
+    if not mod:
+        active = await session.scalar(select(func.count()).select_from(Listing).where(
+            Listing.user_id == listing.user_id, Listing.status.in_(["active", "pending", "fix"]),
+            Listing.expires_at > now))
+        if active >= MAX_ACTIVE:
+            raise ServiceError("too_many_listings")
+    listing.status = "pending" if premod and not mod else "active"
+    listing.expires_at, listing.sold = now + LIFETIME, None
+    await session.execute(delete(Notice).where(Notice.kind == "lst_exp", Notice.ref_id == listing.id))
+    return listing
 
 
 def can_renew(listing: Listing, now: datetime) -> bool:
@@ -542,13 +580,18 @@ async def due_expiry_notices(session: AsyncSession, now: datetime) -> list[Listi
 async def record_view(session: AsyncSession, listing: Listing, user_id: int) -> None:
     if listing.user_id == user_id or await session.get(ListingView, (listing.id, user_id)) is not None:
         return
-    session.add(ListingView(listing_id=listing.id, user_id=user_id))
+    session.add(ListingView(listing_id=listing.id, user_id=user_id, created_at=local_now()))
     listing.views = (listing.views or 0) + 1
 
 
-async def record_contact(session: AsyncSession, listing: Listing, user_id: int) -> None:
-    if listing.user_id != user_id:
-        listing.contacts = (listing.contacts or 0) + 1
+async def views_today(session: AsyncSession, listing_ids: list[int], now: datetime) -> dict[int, int]:
+    """Сколько новых людей посмотрели сегодня (с полуночи по Душанбе)."""
+    if not listing_ids:
+        return {}
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = await session.execute(select(ListingView.listing_id, func.count()).where(
+        ListingView.listing_id.in_(listing_ids), ListingView.created_at >= start).group_by(ListingView.listing_id))
+    return dict(rows.all())
 
 
 async def set_favorite(session: AsyncSession, user_id: int, listing_id: int, on: bool, now: datetime) -> None:
@@ -582,24 +625,50 @@ async def pending_listings(session: AsyncSession) -> list[Listing]:
                                       .order_by(Listing.created_at)))
 
 
-async def moderate(session: AsyncSession, listing_id: int, action: str, now: datetime) -> Listing:
-    """approve — опубликовать, reject — отклонить (pending); hide — снять любое живое объявление."""
+def clean_note(reasons, text) -> str | None:
+    """Причины проверки: коды из списка и/или свой текст модератора. Храним коды — автор прочтёт на своём языке."""
+    codes = [r for r in (reasons if isinstance(reasons, list) else []) if r in MOD_REASONS]
+    codes = list(dict.fromkeys(codes))
+    text = _clean_text(text, NOTE_MAX)
+    if not codes and not text:
+        return None
+    return json.dumps({"r": codes, "t": text}, ensure_ascii=False)
+
+
+def note_of(listing: Listing) -> dict | None:
+    try:
+        return json.loads(listing.mod_note) if listing.mod_note else None
+    except ValueError:
+        return None
+
+
+async def moderate(session: AsyncSession, listing_id: int, action: str, now: datetime, *,
+                   reasons=None, text: str | None = None) -> Listing:
+    """approve — опубликовать; fix — вернуть автору на доработку (с причиной);
+    reject — отклонить (с причиной); hide — снять живое объявление (причина по желанию)."""
     listing = await session.get(Listing, listing_id)
     if listing is None:
         raise ServiceError("not_found")
-    if action in ("approve", "reject"):
-        if listing.status != "pending":
+    note = clean_note(reasons, text)
+    if action == "approve":
+        if listing.status not in ("pending", "fix"):
             raise ServiceError("already")
-        if action == "approve":
-            listing.status, listing.expires_at = "active", now + LIFETIME
-        else:
-            listing.status = "removed"
+        listing.status, listing.mod_note = "active", None
+        if listing.expires_at - now < LIFETIME - timedelta(days=1):
+            listing.expires_at = now + LIFETIME
+    elif action in ("fix", "reject"):
+        if listing.status not in ("pending", "fix", "active"):
+            raise ServiceError("already")
+        if note is None:
+            raise ServiceError("no_reason")
+        listing.status, listing.mod_note = ("fix" if action == "fix" else "removed"), note
     elif action == "hide":
-        if listing.status not in ("active", "closed", "pending"):
+        if listing.status not in ("active", "closed", "archived", "pending", "fix"):
             raise ServiceError("already")
-        listing.status = "removed"
+        listing.status, listing.mod_note = "removed", note
     else:
         raise ServiceError("bad_request")
+    listing.updated_at = now
     return listing
 
 
@@ -614,9 +683,11 @@ async def board_stats(session: AsyncSession, now: datetime) -> dict[str, int]:
         "live": await count(*live),
         "new_day": await count(*live, Listing.created_at >= day),
         "pending": await count(Listing.status == "pending"),
+        "fix": await count(Listing.status == "fix"),
         "by_mod": await count(*live, Listing.by_mod.is_(True)),
         "views": await session.scalar(select(func.coalesce(func.sum(Listing.views), 0)).where(*live)) or 0,
-        "contacts": await session.scalar(select(func.coalesce(func.sum(Listing.contacts), 0)).where(*live)) or 0,
+        "views_today": await session.scalar(select(func.count()).select_from(ListingView).where(
+            ListingView.created_at >= now.replace(hour=0, minute=0, second=0, microsecond=0))) or 0,
         "users": await session.scalar(select(func.count()).select_from(Account)
                                       .where(Account.phone_verified.is_(True))) or 0,
         "favorites": await session.scalar(select(func.count()).select_from(Favorite)) or 0,
@@ -625,7 +696,7 @@ async def board_stats(session: AsyncSession, now: datetime) -> dict[str, int]:
 
 async def search_all(session: AsyncSession, query: str, limit: int = 50) -> list[Listing]:
     """Для модератора: все объявления, кроме удалённых, с поиском."""
-    stmt = select(Listing).where(Listing.status.in_(["active", "closed", "pending"]))
+    stmt = select(Listing).where(Listing.status.in_(["active", "closed", "archived", "pending", "fix"]))
     for word in (query or "").lower().split()[:5]:
         pattern = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         stmt = stmt.where(Listing.search.like(f"%{pattern}%", escape="\\"))

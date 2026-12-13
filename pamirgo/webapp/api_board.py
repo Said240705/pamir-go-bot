@@ -1,6 +1,7 @@
 """API доски объявлений, фото, избранного и панели модератора."""
 
 import re
+from html import escape
 from datetime import datetime
 from pathlib import Path
 
@@ -12,8 +13,8 @@ from ..board import (
     BOARD_PLACES, CATEGORIES, DISTRICTS, MAX_PHOTOS, PHOTO_MAX_BYTES, SORTS, SUBCATS, attrs_of, board_stats,
     bump_listing, can_renew, close_listing, count_by_category, create_listing, delete_listing, editable_listing,
     favorite_ids, favorite_listings, features, is_live, is_moderator, listing_photos, moderate, my_listings,
-    next_bump, pending_listings, premoderation, record_contact, record_view, renew_listing, save_photo,
-    search_all, search_listings, set_favorite, similar_listings, update_listing,
+    in_archive, next_bump, note_of, pending_listings, premoderation, record_view, renew_listing, restore_listing,
+    save_photo, search_all, search_listings, set_favorite, similar_listings, update_listing, views_today,
 )
 from ..board_events import listing_moderated, listing_pending, staff_ids
 from ..i18n import t
@@ -101,12 +102,20 @@ def status_of(x: Listing, now: datetime) -> str:
     return x.status
 
 
-def own_json(lang: str, x: Listing, photos: list[str], now: datetime) -> dict:
+def note_json(lang: str, x: Listing) -> dict | None:
+    """Причины модератора на языке читателя."""
+    note = note_of(x)
+    if not note or x.status not in ("fix", "removed"):
+        return None
+    return {"reasons": [t(lang, f"mr.{code}") for code in note.get("r", [])], "text": note.get("t", "")}
+
+
+def own_json(lang: str, x: Listing, photos: list[str], now: datetime, today: int = 0) -> dict:
     return {**card_json(lang, x, photos, now), "status": status_of(x, now),
             "days_left": max(0, (x.expires_at - now).days), "can_renew": can_renew(x, now),
-            "can_bump": is_live(x, now) and next_bump(x) <= now,
-            "next_bump": next_bump(x).strftime("%d.%m"), "views": x.views or 0, "contacts": x.contacts or 0,
-            "title": x.title or t(lang, "app.bd.draft")}
+            "can_bump": is_live(x, now) and next_bump(x) <= now, "archived": in_archive(x, now),
+            "next_bump": next_bump(x).strftime("%d.%m"), "views": x.views or 0, "views_today": today,
+            "sold": x.sold, "note": note_json(lang, x), "title": x.title or t(lang, "app.bd.draft")}
 
 
 def form_json(x: Listing, photos: list[str]) -> dict:
@@ -149,13 +158,25 @@ def listing_id(request: web.Request) -> int:
     return int(raw)
 
 
+async def contact_of(session: AsyncSession, x: Listing, author: User, viewer_id: int, staff: bool) -> dict | None:
+    """Контакты видят только зарегистрированные (номер + имя): так номера не собирают боты."""
+    if not (staff or await is_registered(session, viewer_id)):
+        return None
+    if x.contact_phone:  # объявление модератор подал за другого человека
+        return {"phone": x.contact_phone, "username": None}
+    account = await session.get(Account, author.id)
+    phone = author.phone if x.show_phone and account and account.phone_verified else None
+    return {"phone": phone, "username": author.username}
+
+
 async def detail(request: web.Request) -> web.Response:
     session, user, lang = request[SESSION], request[USER], request[LANG]
     x = await session.get(Listing, listing_id(request))
     now = local_now()
     mod = await is_mod(request)
     own = x is not None and x.user_id == user.id
-    visible = x is not None and (is_live(x, now) or (own or mod) and x.status in ("active", "closed", "pending", "draft"))
+    visible = x is not None and (is_live(x, now) or (own or mod) and x.status in (
+        "active", "closed", "archived", "pending", "draft", "fix") or own and x.status == "removed")
     if not visible:
         raise _json_error("not_found", 404)
     author = await session.get(User, x.user_id)
@@ -164,17 +185,12 @@ async def detail(request: web.Request) -> web.Response:
     await record_view(session, x, user.id)
     photos = (await listing_photos(session, [x.id]))[x.id]
     favs = await favorite_ids(session, user.id, [x.id])
-    data = own_json(lang, x, photos, now) if own or mod else card_json(lang, x, photos, now, favs)
+    today = (await views_today(session, [x.id], now)).get(x.id, 0)
+    data = own_json(lang, x, photos, now, today) if own or mod else card_json(lang, x, photos, now, favs)
     data["fav"] = x.id in favs
-    # контакты видят только зарегистрированные (номер + имя): так номера не собирают боты
-    contact = None
-    if own or mod or await is_registered(session, user.id):
-        account = await session.get(Account, author.id)
-        if x.contact_phone:  # объявление модератор подал за другого человека
-            contact = {"phone": x.contact_phone, "username": None}
-        else:
-            phone = author.phone if x.show_phone and account and account.phone_verified else None
-            contact = {"phone": phone, "username": author.username}
+    data.setdefault("views", x.views or 0)
+    data.setdefault("views_today", today)
+    contact = await contact_of(session, x, author, user.id, own or mod)
     name = x.contact_name or short_name(await session.get(Identity, author.id), author)
     similar = await similar_listings(session, x, now) if is_live(x, now) else []
     data.update({
@@ -249,7 +265,8 @@ async def mine(request: web.Request) -> web.Response:
     items = await my_listings(session, request[USER].id)
     photos = await listing_photos(session, [x.id for x in items])
     now = local_now()
-    return web.json_response({"items": [own_json(lang, x, photos[x.id], now) for x in items]})
+    today = await views_today(session, [x.id for x in items], now)
+    return web.json_response({"items": [own_json(lang, x, photos[x.id], now, today.get(x.id, 0)) for x in items]})
 
 
 async def favorites(request: web.Request) -> web.Response:
@@ -259,40 +276,53 @@ async def favorites(request: web.Request) -> web.Response:
 
 
 async def action(request: web.Request) -> web.Response:
-    session, user = request[SESSION], request[USER]
+    session, user, lang = request[SESSION], request[USER], request[LANG]
     lid, act = listing_id(request), request.match_info["action"]
     now = local_now()
     mod = await is_mod(request)
+    data = await body(request) if request.can_read_body else {}
+    result = {"ok": True}
     try:
         if act == "close":
-            await close_listing(session, lid, user.id, mod)
+            await close_listing(session, lid, user.id, mod, data.get("sold"))
+        elif act == "restore":
+            x = await restore_listing(session, lid, user.id, now, mod=mod, premod=await premoderation(session))
+            result["status"] = x.status
+            if x.status == "pending":
+                await listing_pending(request.app[BOT], session, x, request.app[ADMINS])
         elif act == "renew":
             await renew_listing(session, lid, user.id, now)
         elif act == "bump":
             await bump_listing(session, lid, user.id, now, mod)
         elif act == "fav":
-            await set_favorite(session, user.id, lid, bool((await body(request)).get("on")), now)
-        elif act == "contact":
+            await set_favorite(session, user.id, lid, bool(data.get("on")), now)
+        elif act == "phone":
+            # Ссылка tel: внутри Telegram на iPhone не открывается — бот присылает номер в чат, там он
+            # кликабельный. Только тому, кто попросил, и только если контакт ему и так виден.
             x = await session.get(Listing, lid)
-            if x is None:
+            if x is None or not is_live(x, now):
                 raise ServiceError("not_found")
-            await record_contact(session, x, user.id)
-        elif act in ("approve", "reject", "hide") and mod:
-            x = await moderate(session, lid, act, now)
+            contact = await contact_of(session, x, await session.get(User, x.user_id), user.id, mod)
+            if not contact or not contact["phone"]:
+                raise _json_error("forbidden", 403)
+            await notify(request.app[BOT], user.id, t(lang, "bd.phone_msg", title=escape(x.title),
+                                                       phone=contact["phone"]))
+        elif act in ("approve", "reject", "fix", "hide") and mod:
+            x = await moderate(session, lid, act, now, reasons=data.get("reasons"), text=data.get("text"))
             await listing_moderated(request.app[BOT], session, x, act)
         else:
             raise _json_error("not_found", 404)
     except ServiceError as e:
         raise _json_error(e.code, 404 if e.code == "not_found" else 400)
-    return web.json_response({"ok": True})
+    return web.json_response(result)
 
 
 async def remove(request: web.Request) -> web.Response:
     try:
-        await delete_listing(request[SESSION], listing_id(request), request[USER].id, await is_mod(request))
+        status = await delete_listing(request[SESSION], listing_id(request), request[USER].id, await is_mod(request))
     except ServiceError:
         raise _json_error("not_found", 404)
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "status": status})
 
 
 async def complain(request: web.Request) -> web.Response:

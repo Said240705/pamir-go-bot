@@ -2,6 +2,7 @@
 черновик из пересланного поста, режим запуска и панель модератора в приложении."""
 
 import asyncio
+import json
 from datetime import datetime, timedelta
 
 import pytest
@@ -137,8 +138,11 @@ async def test_premoderation_and_mod_posting(session):
     # правка без проверки не проходит, правка модератора — проходит
     await update_listing(session, x.id, seller, ad(title="Сдаю комнату дёшево"), now, premod=True)
     assert x.status == "pending" and x.title == "Сдаю комнату дёшево"
-    await moderate(session, x.id, "reject", now)
-    assert x.status == "removed"
+    with pytest.raises(ServiceError) as e:
+        await moderate(session, x.id, "reject", now)          # без причины нельзя
+    assert e.value.code == "no_reason"
+    await moderate(session, x.id, "reject", now, reasons=["photo", "nonsense"], text="  Фото из интернета ")
+    assert x.status == "removed" and json.loads(x.mod_note) == {"r": ["photo"], "t": "Фото из интернета"}
 
     # модератор подаёт за хозяина: без лимитов и проверки, с его именем и номером
     for i in range(6):
@@ -276,11 +280,15 @@ async def test_api_board_features(app):  # noqa: F811
     assert (await app.post(f"/api/board/{lid}/fav", json={"on": True}, headers=h(BUYER))).status == 200
     d = await (await app.get(f"/api/board/{lid}", headers=h(BUYER))).json()
     assert d["fav"] and [x["id"] for x in d["similar"]] == [] and not d["can_edit"] and "form" not in d
-    await app.post(f"/api/board/{lid}/contact", headers=h(BUYER))
+    app.fake.calls.clear()
+    assert (await app.post(f"/api/board/{lid}/phone", headers=h(BUYER))).status == 200   # номер — в чат с ботом
+    sent = [c for c in app.fake.calls if getattr(c, "chat_id", None) == BUYER]
+    assert sent and f"+99290000{SELLER:04d}" in sent[0].text
+    assert (await app.post(f"/api/board/{lid}/phone", headers=h(GUEST))).status == 403  # без регистрации — нет
     favs = (await (await app.get("/api/favorites", headers=h(BUYER))).json())["items"]
     assert [x["id"] for x in favs] == [lid] and favs[0]["fav"]
     d = await (await app.get(f"/api/board/{lid}", headers=h(SELLER))).json()
-    assert d["views"] == 1 and d["contacts"] == 1 and not d["can_bump"] and d["form"]["attrs"]["rooms"] == 2
+    assert d["views"] == 1 and d["views_today"] == 1 and "contacts" not in d and not d["can_bump"] and d["form"]["attrs"]["rooms"] == 2
 
     # правка и «Поднять»
     r = await app.put(f"/api/board/{lid}", json=ad(subcat="flat", title="Сдаю 2-комн. посуточно", price=350),
@@ -352,3 +360,83 @@ from pamirgo.ui import fmt_price
 def test_fmt_price_groups_thousands():
     assert fmt_price("ru", 1500, "TJS") == "1500 смн"
     assert fmt_price("ru", 185000, "TJS") == "185 000 смн"
+
+
+async def test_fix_flow_and_archive(app):  # noqa: F811
+    async with app.sessionmaker() as s, s.begin():
+        await set_setting(s, "mods", str(MOD))
+        await person(s, MOD, username="mod")
+    lid = (await (await app.post("/api/board", json=ad(), headers=h(SELLER))).json())["listing"]["id"]
+    set_app_url("https://pamirgo.example")
+
+    # модератор: на доработку — только с причиной; автору приходит причина и кнопка «Исправить»
+    assert (await app.post(f"/api/board/{lid}/fix", json={}, headers=h(MOD))).status == 400
+    app.fake.calls.clear()
+    r = await app.post(f"/api/board/{lid}/fix", json={"reasons": ["photo", "text"], "text": "Добавьте фото комнаты"},
+                       headers=h(MOD))
+    assert r.status == 200
+    msg = [c for c in app.fake.calls if getattr(c, "chat_id", None) == SELLER][0]
+    assert "Нужны настоящие фото" in msg.text and "Добавьте фото комнаты" in msg.text
+    set_app_url(None)
+    assert "edit=" in msg.reply_markup.inline_keyboard[0][0].web_app.url
+    assert (await app.get(f"/api/board/{lid}", headers=h(BUYER))).status == 404      # из ленты пропало
+    d = await (await app.get(f"/api/board/{lid}", headers=h(SELLER))).json()
+    assert d["status"] == "fix" and d["note"] == {"reasons": ["Нужны настоящие фото", "Мало описания"],
+                                                  "text": "Добавьте фото комнаты"}
+    # автор исправил — снова на проверку, модераторам кнопки (Опубликовать / На доработку / Отклонить)
+    app.fake.calls.clear()
+    r = await app.put(f"/api/board/{lid}", json=ad(text="Светлая комната, фото добавил"), headers=h(SELLER))
+    assert (await r.json())["listing"]["status"] == "pending"
+    to_mod = [c for c in app.fake.calls if getattr(c, "chat_id", None) == MOD]
+    assert to_mod and {b.callback_data for row in to_mod[0].reply_markup.inline_keyboard for b in row
+                       if b.callback_data} == {f"mdr:approve:{lid}", f"mdr:fix:{lid}", f"mdr:reject:{lid}"}
+    assert (await app.post(f"/api/board/{lid}/approve", headers=h(MOD))).status == 200
+    d = await (await app.get(f"/api/board/{lid}", headers=h(SELLER))).json()
+    assert d["status"] == "active" and d["note"] is None
+
+    # архив: снять (продано) → в архиве → вернуть; удалить → архив → удалить насовсем
+    assert (await app.post(f"/api/board/{lid}/close", json={"sold": "here"}, headers=h(SELLER))).status == 200
+    mine = (await (await app.get("/api/my/listings", headers=h(SELLER))).json())["items"]
+    assert mine[0]["archived"] and mine[0]["sold"] == "here" and mine[0]["status"] == "closed"
+    assert (await app.post(f"/api/board/{lid}/restore", headers=h(BUYER))).status == 404
+    r = await app.post(f"/api/board/{lid}/restore", headers=h(SELLER))
+    assert (await r.json())["status"] == "active"
+    assert (await app.post(f"/api/board/{lid}/restore", headers=h(SELLER))).status == 400   # уже живое
+    assert (await (await app.delete(f"/api/board/{lid}", headers=h(SELLER))).json())["status"] == "archived"
+    assert (await app.get(f"/api/board/{lid}", headers=h(BUYER))).status == 404
+    assert (await (await app.get(f"/api/board/{lid}", headers=h(SELLER))).json())["archived"]
+    assert (await (await app.delete(f"/api/board/{lid}", headers=h(SELLER))).json())["status"] == "deleted"
+    assert (await (await app.get("/api/my/listings", headers=h(SELLER))).json())["items"] == []
+
+    # отклонённое автор видит в «Моих» с причиной
+    lid2 = (await (await app.post("/api/board", json=ad(title="Продам ружьё"), headers=h(SELLER))).json())["listing"]["id"]
+    await app.post(f"/api/board/{lid2}/reject", json={"reasons": ["forbidden"]}, headers=h(MOD))
+    mine = (await (await app.get("/api/my/listings", headers=h(SELLER))).json())["items"]
+    assert mine[0]["status"] == "removed" and mine[0]["note"]["reasons"] == ["Запрещено правилами"]
+    assert (await app.put(f"/api/board/{lid2}", json=ad(), headers=h(SELLER))).status == 404
+    assert (await (await app.get("/api/mod", headers=h(MOD))).json())["stats"]["fix"] == 0
+
+
+async def test_bot_reasons(bot_h):
+    h = bot_h
+    async with h.sessionmaker() as s, s.begin():
+        await set_moderator(s, MOD, True)
+        x = await create_listing(s, await s.get(User, SELLER), ad(), local_now(), premod=True)
+        y = await create_listing(s, await s.get(User, SELLER), ad(title="Вторая комната"), local_now(), premod=True)
+    await h.press(MOD, f"mdr:fix:{x.id}")
+    menu = [c for c in h.fake.calls if type(c).__name__ == "EditMessageReplyMarkup"][-1]
+    codes = [b.callback_data for row in menu.reply_markup.inline_keyboard for b in row]
+    assert f"mdr:f:{x.id}:photo" in codes and f"mdr:f:{x.id}:own" in codes and f"mdr:menu:{x.id}" in codes
+    out = await h.press(MOD, f"mdr:f:{x.id}:photo")
+    to_seller = [m for m in out if m.chat_id == SELLER]
+    assert to_seller and "Нужны настоящие фото" in to_seller[0].text
+    async with h.sessionmaker() as s:
+        assert (await s.get(Listing, x.id)).status == "fix"
+    # своими словами: следующее сообщение модератора — причина
+    out = await h.press(MOD, f"mdr:r:{y.id}:own")
+    assert "Вторая комната" in out[-1].text
+    out = await h.send(MOD, "Это реклама агентства")
+    to_seller = [m for m in out if m.chat_id == SELLER]
+    assert to_seller and "Это реклама агентства" in to_seller[0].text and "не прошло" in to_seller[0].text
+    async with h.sessionmaker() as s:
+        assert (await s.get(Listing, y.id)).status == "removed"

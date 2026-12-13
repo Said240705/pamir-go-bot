@@ -408,3 +408,70 @@ h2 { font-size: 20px; letter-spacing: -.3px; margin: 26px 16px 12px; }
 .empty.small { padding: 10px 24px 16px; font-size: 14px; }
 .topbar .brand { white-space: nowrap; }
 .topbar .pillbtn { white-space: nowrap; flex-shrink: 0; }
+
+/* ---------- v10: сочнее — градиенты, тени, свои иконки ---------- */
+:root { --shadow: 0 6px 20px rgba(11,21,36,.08), 0 1px 3px rgba(11,21,36,.06); --grad: linear-gradient(135deg, #2EE0CB 0%, #12C2B0 45%, #0A9E90 100%); }
+input, textarea, [contenteditable] { caret-color: var(--brand); }
+.search-in input, .form input, .form textarea, .range input, .price-in input, .mtext { caret-color: var(--brand); color: var(--text); }
+.btn { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(18,194,176,.32); font-weight: 750; }
+.btn.ghost { background: var(--card); color: var(--text); box-shadow: none; }
+.btn.danger { background: var(--red-soft); color: var(--red); box-shadow: none; }
+.btn.soft { background: #FFF3D6; color: #A86B00; box-shadow: none; }
+.btn.dark { background: var(--navy); color: #fff; box-shadow: 0 8px 20px rgba(11,21,36,.25); }
+.btn svg { flex-shrink: 0; }
+.fab { background: var(--navy); color: #fff; box-shadow: 0 12px 28px rgba(11,21,36,.28); font-weight: 750; }
+.fab svg { color: var(--brand); }
+.lcard { background: #fff; box-shadow: var(--shadow); border-radius: 22px; }
+.lcard .pic { border-radius: 22px 22px 0 0; }
+.lcard .price, .flist .price { font-size: 18px; font-weight: 850; }
+.noph { display: grid; place-items: center; width: 100%; height: 100%; }
+.noph svg { width: 46%; height: 46%; filter: drop-shadow(0 6px 10px rgba(11,21,36,.12)); }
+.cat { background: #fff; box-shadow: var(--shadow); }
+.cat .art { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); }
+.search-in { background: var(--card); box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .15s; }
+.search-in:focus-within { box-shadow: inset 0 0 0 1.5px var(--brand); background: #fff; }
+.chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip .ci, .crumbs .ci { display: inline-grid; }
+.chip.on { background: var(--navy); }
+.chips.wrap .chip.on { background: var(--navy); color: #fff; }
+.soon { filter: grayscale(1); }
+.soon .sart svg { width: 22px; height: 22px; display: block; }
+.gallery.none .bigart svg { width: 120px; height: 120px; filter: drop-shadow(0 10px 18px rgba(11,21,36,.15)); }
+.gcount { position: absolute; left: 12px; bottom: 12px; background: rgba(11,21,36,.62); color: #fff; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.lhead .price { background: linear-gradient(90deg, #0B1524, #15243A); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 30px; }
+.crumbs { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.crumbs svg { flex-shrink: 0; }
+.tagpill { display: inline-flex; padding: 7px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; font-size: 14px; }
+.card.owner { background: #fff; box-shadow: var(--shadow); }
+.card.owner .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.card.owner .duo { display: flex; gap: 10px; }
+.card.owner .duo .btn { flex: 1; }
+.card.owner .btn.ghost { background: var(--card); }
+.hint { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 14px; padding: 6px 0; }
+.views { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-weight: 650; }
+.views em { font-style: normal; color: var(--green); background: var(--green-soft); padding: 2px 8px; border-radius: 999px; font-size: 12.5px; margin-left: 4px; }
+.statrow { margin-top: 12px; }
+.metaline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 13px; padding: 6px 16px 0; }
+.notebox { margin: 12px 0 0; padding: 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.notebox b { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.notebox p { margin: 4px 0 0; white-space: pre-wrap; }
+.notebox.warn { background: var(--yellow-soft); color: #7A5400; }
+.notebox.bad { background: var(--red-soft); color: #8F1D1D; }
+.listing > .notebox { margin: 4px 16px 10px; }
+.bignum { font-family: var(--font-display); font-size: 30px; font-weight: 850; letter-spacing: -.5px; text-align: center; margin: 10px 0 18px; user-select: all; -webkit-user-select: all; }
+.sheet .duo { display: flex; gap: 10px; }
+.sheet .duo .btn { flex: 1; font-size: 15px; }
+.mtext { width: 100%; margin-top: 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); padding: 12px 14px; font: inherit; font-size: 16px; resize: none; }
+.mtext:focus { outline: none; border-color: var(--brand); background: #fff; }
+.ava.grad { background: var(--grad); color: #fff; }
+.card.person { background: #fff; box-shadow: var(--shadow); }
+.rico { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-ink); margin-right: 12px; flex-shrink: 0; }
+.mylist .row { gap: 12px; }
+.mthumb svg { width: 60%; height: 60%; }
+.empty .ic svg { width: 26px; height: 26px; }
+.card.note.tip { background: #FFF8E1; color: #7A5400; }
+.linkbtn svg { flex-shrink: 0; }
+.stat { background: #fff; box-shadow: var(--shadow); }
+.stat b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pill svg { flex-shrink: 0; }
+.cat .art { background-image: linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,0)); }

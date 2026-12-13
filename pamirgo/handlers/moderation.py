@@ -3,21 +3,24 @@
 
 import asyncio
 import logging
+from html import escape
 from pathlib import Path
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, StateFilter
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, MessageOriginHiddenUser, MessageOriginUser
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..board import (
-    FEATURES, PHOTO_MAX_BYTES, create_draft, features, find_phone, find_price, moderate, moderator_ids,
+    FEATURES, MOD_REASONS, PHOTO_MAX_BYTES, create_draft, features, find_phone, find_price, moderate, moderator_ids,
     premoderation, save_photo, set_feature, set_moderator, set_setting,
 )
-from ..board_events import listing_moderated
+from ..board_events import listing_moderated, mod_rows, note_text
 from ..i18n import t
 from ..links import app_kb
-from ..models import User
+from ..models import Listing, User
 from ..services import ServiceError
 from ..timeutil import local_now
 from ..ui import btn, kb, user_link
@@ -102,17 +105,80 @@ async def cmd_premod(message: Message, command: CommandObject, session: AsyncSes
 
 # ---------- проверка объявлений ----------
 
+class ModNote(StatesGroup):
+    text = State()
+
+
+def reasons_kb(lang: str, action: str, lid: int):
+    """Причины для «На доработку» (f) и «Отклонить» (r): готовые и «своими словами»."""
+    rows = [[btn(t(lang, f"mr.{code}"), f"mdr:{action}:{lid}:{code}")] for code in MOD_REASONS]
+    rows.append([btn(t(lang, "btn.own_reason"), f"mdr:{action}:{lid}:own")])
+    rows.append([btn(t(lang, "btn.back"), f"mdr:menu:{lid}")])
+    return kb(rows)
+
+
+async def apply_moderation(bot: Bot, session: AsyncSession, lang: str, lid: int, action: str,
+                           reasons=None, text: str | None = None):
+    x = await moderate(session, lid, action, local_now(), reasons=reasons, text=text)
+    await listing_moderated(bot, session, x, action)
+    done = t(lang, "mdr.done_" + action, title=escape(x.title))
+    reason = note_text(lang, x)
+    return done + ("\n" + reason if reason else "")
+
+
 @router.callback_query(F.data.startswith("mdr:"))
-async def cb_moderate(cb: CallbackQuery, bot: Bot, session: AsyncSession, lang: str, is_mod: bool) -> None:
-    _, action, lid = cb.data.split(":")
-    if not is_mod or action not in ("approve", "reject") or not lid.isdigit():
+async def cb_moderate(cb: CallbackQuery, bot: Bot, session: AsyncSession, lang: str, is_mod: bool,
+                      state: FSMContext) -> None:
+    parts = cb.data.split(":")
+    if not is_mod or len(parts) < 3 or not parts[2].isdigit():
+        return await cb.answer()
+    action, lid = parts[1], int(parts[2])
+    x = await session.get(Listing, lid)
+    if x is None:
+        return await cb.answer(t(lang, "mdr.already"), show_alert=True)
+    if action in ("fix", "reject") and len(parts) == 3:   # выбрать причину
+        await cb.answer()
+        if x.status not in ("pending", "fix", "active"):
+            return await cb.answer(t(lang, "mdr.already"), show_alert=True)
+        await cb.message.edit_reply_markup(reply_markup=reasons_kb(lang, action[0], lid))
+        return
+    if action == "menu":
+        await cb.answer()
+        await cb.message.edit_reply_markup(reply_markup=kb(mod_rows(lang, lid)))
+        return
+    if action in ("f", "r") and len(parts) == 4:
+        full = "fix" if action == "f" else "reject"
+        if parts[3] == "own":
+            await state.set_state(ModNote.text)
+            await state.update_data(action=full, lid=lid)
+            await cb.answer()
+            return await bot.send_message(cb.from_user.id, t(lang, "mdr.write_reason", title=escape(x.title)))
+        if parts[3] not in MOD_REASONS:
+            return await cb.answer()
+        action, reasons = full, [parts[3]]
+    elif action == "approve":
+        reasons = None
+    else:
         return await cb.answer()
     try:
-        x = await moderate(session, int(lid), action, local_now())
+        text = await apply_moderation(bot, session, lang, lid, action, reasons)
     except ServiceError:
         return await cb.answer(t(lang, "mdr.already"), show_alert=True)
-    await listing_moderated(bot, session, x, action)
-    await show(cb, t(lang, "mdr.done_" + action, title=x.title))
+    await show(cb, text)
+
+
+@router.message(ModNote.text, F.text)
+async def mod_reason_text(message: Message, bot: Bot, session: AsyncSession, lang: str, is_mod: bool,
+                          state: FSMContext) -> None:
+    data = await state.get_data()
+    await state.clear()
+    if not is_mod:
+        return
+    try:
+        text = await apply_moderation(bot, session, lang, data["lid"], data["action"], text=message.text)
+    except ServiceError:
+        return await message.answer(t(lang, "mdr.already"))
+    await message.answer(text)
 
 
 # ---------- черновик из пересланного поста ----------

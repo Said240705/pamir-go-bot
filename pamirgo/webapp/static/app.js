@@ -43,6 +43,21 @@
     shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
     steer: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M9.6 11.2 3.3 9.5M14.4 11.2l6.3-1.7"/></svg>',
     seat: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h5a2 2 0 0 1 2 2v8H8a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zM6 13h11a2 2 0 0 1 2 2v2H6zM8 17v4M17 17v4"/></svg>',
+    eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h9"/></svg>',
+    edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+    up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    archive: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
+    restore: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    flag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>',
+    cal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    bulb: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+    heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4 7.3 4c2 0 3.6 1.1 4.7 2.7C13.1 5.1 14.7 4 16.7 4c3.6 0 5.9 3.6 4.6 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>',
+    list: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
     chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   };
   const LOGO = '<svg viewBox="30 18 42 64"><path fill="#0B1524" fill-rule="evenodd" d="M30 50 L51 18 L72 50 A21 21 0 0 1 30 50 Z M53.5 42.5 a8 8 0 1 0 0 16 a8 8 0 1 0 0 -16 Z"/><path fill="#0B1524" d="M30 50 L45 27.1 L45 82 L30 82 Z"/></svg>';
@@ -158,7 +173,7 @@
     const tags = [`<span class="pill brand">${esc(tr.seats_text)}</span>`];
     if (tr.rating) tags.push(ratingPill(tr.rating));
     if (tr.hours) tags.push(`<span class="pill none">${esc(T("app.trip.duration", { h: tr.hours }))}</span>`);
-    if (tr.parcels) tags.push(`<span class="pill none">📦 ${esc(T("app.trip.parcels_yes"))}</span>`);
+    if (tr.parcels) tags.push(`<span class="pill none">${esc(T("app.trip.parcels_yes"))}</span>`);
     return `<button class="card trip press" data-trip="${tr.id}" style="width:calc(100% - 32px);text-align:left">
       <div class="route">${esc(place(tr.from))}<span class="arrow">${ICON.arrow}</span>${esc(place(tr.to))}</div>
       <div class="meta"><div class="when">${esc(tr.day)}, ${esc(tr.time)}</div><div class="price">${esc(tr.price_text)}</div></div>
@@ -329,7 +344,7 @@
       feedPromo("parcels", "parcels", T("app.promo.parcel_t"), T("app.promo.parcel_s")),
       feedPromo("drive", "drive", T("app.promo.driver_t"), T("app.promo.driver_s"))].filter(Boolean);
     $view.innerHTML = `<div class="screen home">${topbar()}
-      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""} 👋</div>
+      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""}</div>
       <h1 class="headline">${esc(T("app.h.where"))}</h1>
       <div class="quick">${recentRoutes().map(([f, t]) => `<button class="qchip press" data-q="${f}:${t}">${PIN}${esc(place(f))} → ${esc(place(t))}</button>`).join("")}</div>
       ${tiles(pages)}
@@ -360,7 +375,7 @@
     ], [{ k: "profile", label: T("app.tile.profile") }, { k: "bot", label: T("app.tile.bot") }, ...SOON()]];
     const name = acc().name ? acc().name.first : b.me.name;
     $view.innerHTML = `<div class="screen home">${topbar()}
-      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""} 👋<span class="pill drv">${esc(T("app.role.driver"))}</span></div>
+      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""}<span class="pill drv">${esc(T("app.role.driver"))}</span></div>
       <h1 class="headline">${esc(T("app.h.driver"))}</h1>
       <div class="quick one" id="dstats"><span class="qchip">${esc(T("app.driver.upcoming"))} <b>·</b></span><span class="qchip">${esc(T("app.driver.pending"))} <b>·</b></span></div>
       ${tiles(pages)}
@@ -444,7 +459,7 @@
     const $res = document.getElementById("res");
     if (!$res) return;
     if (s.key !== `${s.from}-${s.to}-${s.days}`) { $res.innerHTML = ""; return; }
-    const alertBtn = `<button class="linkbtn press" id="alert">🔔 ${esc(T("app.al.btn"))}</button>`;
+    const alertBtn = `<button class="linkbtn press" id="alert">${ICON.bell}${esc(T("app.al.btn"))}</button>`;
     if (!s.results.length) {
       $res.innerHTML = `<div class="empty"><div class="ic">${ICON.car}</div>${esc(T("app.empty"))}</div>${alertBtn}`;
     } else {
@@ -462,7 +477,7 @@
     const day = (i) => { const d = new Date(now); d.setDate(d.getDate() + i); return isoDate(d); };
     const max = day(60);
     let date = day(1);
-    const draw = () => sheet(`<h3>🔔 ${esc(T("app.al.title"))}</h3>
+    const draw = () => sheet(`<h3>${esc(T("app.al.title"))}</h3>
       <p class="muted small" style="margin:0 0 12px">${esc(T("app.al.sub", { frm: place(from), to: place(to) }))}</p>
       <div class="chips wrap" style="padding:0">${[0, 1, 2].map((i) => `<button class="chip press ${date === day(i) ? "on" : ""}" data-ad="${day(i)}">${esc(T(i === 0 ? "app.day.0" : i === 1 ? "app.day.1" : "app.new.after_tomorrow"))}</button>`).join("")}
         <label class="chip press ${[0, 1, 2].some((i) => day(i) === date) ? "" : "on"}" style="position:relative">${esc([0, 1, 2].some((i) => day(i) === date) ? T("app.new.other_date") : date.split("-").reverse().slice(0, 2).join("."))}
@@ -495,7 +510,7 @@
           <span class="bar"></span><span></span><span></span>
           <span class="c to"></span><span class="p">${esc(place(tr.to))}</span><span class="t"></span>
         </div>
-        <div class="tripdate"><span class="pill">📅 ${esc(tr.day)}, ${esc(tr.time)}</span>${tr.hours ? `<span class="pill">⏱ ${esc(T("app.trip.duration", { h: tr.hours }))}</span>` : ""}</div>
+        <div class="tripdate"><span class="pill">${ICON.cal}${esc(tr.day)}, ${esc(tr.time)}</span>${tr.hours ? `<span class="pill">${ICON.clock}${esc(T("app.trip.duration", { h: tr.hours }))}</span>` : ""}</div>
       </section>`;
     const info = `<div class="grid2">
         <div class="info"><div class="k">${esc(T("app.trip.free"))}</div><div class="v">${esc(tr.seats_text)}</div></div>
@@ -591,19 +606,24 @@
     } catch (e) { return failed(e, SCREENS.my); }
     if (!isTop("my")) return; // пока грузили, пользователь ушёл
     const showTrips = rides && (isDriver() || data.trips.length > 0);
-    const tabs = (rides ? ["b"] : []).concat(showTrips ? ["t"] : [], ["l", "f"]);
+    const tabs = (rides ? ["b"] : []).concat(showTrips ? ["t"] : [], ["l", "a", "f"]);
     const tab = tabs.includes(S.myTab) ? S.myTab : !rides ? "l" : (isDriver() ? "t" : "b");
     let body;
     if (tab === "f") {
       body = favs.items.length ? `<div class="bgrid">${favs.items.map(lcard).join("")}</div>`
-        : `<div class="empty"><div class="ic">🤍</div>${esc(T("app.bd.fav_empty"))}</div>`;
-    } else if (tab === "l") {
-      body = ads.items.length ? `<div class="card list" style="padding-top:2px;padding-bottom:2px">${ads.items.map((x) => `<button class="row press" data-listing="${x.id}" style="width:100%;text-align:left">
-          <span class="mthumb" style="background:${CAT_BG[x.cat]}">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : CAT_EMOJI[x.cat]}</span>
-          <span class="grow"><span class="ttl">${esc(x.title)}</span><br><span class="muted small">${esc(x.price_text)}</span></span>
+        : `<div class="empty"><div class="ic">${ICON.heart}</div>${esc(T("app.bd.fav_empty"))}</div>`;
+    } else if (tab === "l" || tab === "a") {
+      const arch = tab === "a";
+      const items = ads.items.filter((x) => !!x.archived === arch || (arch && x.status === "removed" && !x.archived));
+      const list = arch ? items : items.filter((x) => x.status !== "removed");
+      body = list.length ? `<div class="card list mylist">${list.map((x) => `<button class="row press" data-listing="${x.id}" style="width:100%;text-align:left">
+          <span class="mthumb" style="background:${catBg(x.cat)}">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : catArt(x.cat)}</span>
+          <span class="grow"><span class="ttl">${esc(x.title)}</span><br><span class="muted small">${esc(x.price_text)}</span>
+            ${x.status === "active" && !x.archived ? `<br>${viewsLine(x)}` : ""}</span>
           <span class="pill ${statusPill(x.status)}">${esc(x.status === "active" ? T("app.bd.days_left", { n: x.days_left }) : T(`app.bd.st.${x.status}`))}</span></button>`).join("")}</div>`
-        : `<div class="empty"><div class="ic">📋</div>${esc(T("app.bd.mine_empty"))}</div>`;
-      body += `<div class="pad"><button class="btn ghost press" id="newad">${ICON.plus}${esc(T("app.bd.add"))}</button></div>`;
+        : `<div class="empty"><div class="ic">${arch ? ICON.archive : ICON.list}</div>${esc(T(arch ? "app.bd.archive_empty" : "app.bd.mine_empty"))}</div>`;
+      if (arch && list.length) body = `<p class="muted small" style="margin:0 16px 10px">${esc(T("app.bd.archive_hint"))}</p>` + body;
+      if (!arch) body += `<div class="pad"><button class="btn ghost press" id="newad">${ICON.plus}${esc(T("app.bd.add"))}</button></div>`;
     } else if (tab === "b") {
       body = data.bookings.length ? data.bookings.map((b) => `<div class="card">
           <button class="trip press" data-trip="${b.trip.id}" style="width:100%;text-align:left">
@@ -623,12 +643,12 @@
       body += `<div class="pad"><button class="btn ghost press" id="create">${ICON.plus}${esc(T("app.create_trip"))}</button></div>`;
     }
     if (tab === "b" && alerts.items.length) {
-      body += `<h2>🔔 ${esc(T("app.al.list"))}</h2><div class="card list" style="padding-top:2px;padding-bottom:2px">${alerts.items.map((a) => `<div class="row">
+      body += `<h2>${esc(T("app.al.list"))}</h2><div class="card list" style="padding-top:2px;padding-bottom:2px">${alerts.items.map((a) => `<div class="row">
           <span class="grow"><span class="ttl">${esc(place(a.from))} → ${esc(place(a.to))}</span><br><span class="muted small">${esc(a.day)}</span></span>
           <button class="mini no press" data-unalert="${a.id}" aria-label="delete">${ICON.x}</button></div>`).join("")}</div>`;
     }
     $view.innerHTML = `<div class="screen"><div class="top-title"><h1>${esc(T("app.tab.my"))}</h1></div>
-      <div class="seg-ctl" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((k) => `<button data-mt="${k}" class="${tab === k ? "on" : ""}">${esc(T({ b: "app.my.bookings", t: "app.my.trips", l: "app.bd.mine", f: "app.bd.favs" }[k]))}</button>`).join("")}</div>${body}</div>`;
+      <div class="seg-ctl" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((k) => `<button data-mt="${k}" class="${tab === k ? "on" : ""}">${esc(T({ b: "app.my.bookings", t: "app.my.trips", l: "app.bd.mine", a: "app.bd.archive", f: "app.bd.favs" }[k]))}</button>`).join("")}</div>${body}</div>`;
     $view.querySelectorAll("[data-mt]").forEach((el) => { el.onclick = () => { S.myTab = el.dataset.mt; haptic("light"); SCREENS.my(); }; });
     $view.querySelectorAll("[data-cancel]").forEach((el) => { el.onclick = () => cancelBooking(+el.dataset.cancel, SCREENS.my); });
     $view.querySelectorAll("[data-unalert]").forEach((el) => {
@@ -662,7 +682,7 @@
         <span class="grow"><b>${esc(T("app.role.passenger"))}</b><span class="muted">${esc(T("app.role.passenger_sub"))}</span></span><span class="chev">${ICON.chev}</span></button>
       <button class="card role press" data-role="driver"><span class="ric">${ICON.steer}</span>
         <span class="grow"><b>${esc(T("app.role.driver"))}</b><span class="muted">${esc(T("app.role.driver_sub"))}</span></span><span class="chev">${ICON.chev}</span></button>
-      <button class="linkbtn press" id="browse">📋 ${esc(T("app.bd.browse"))}</button>
+      <button class="linkbtn press" id="browse">${ICON.list}${esc(T("app.bd.browse"))}</button>
       <p class="muted small" style="text-align:center;padding:4px 24px">${esc(T("app.welcome.note"))}</p>
     </div>`;
     document.getElementById("browse").onclick = () => { haptic("light"); go("board"); };
@@ -855,12 +875,12 @@
           : `<button class="linkbtn" id="verify" style="padding:4px 0;justify-content:flex-start">${ICON.phone}${esc(T("app.phone.btn"))}</button>`}
         <button class="linkbtn press" id="editname" style="padding:4px 0;justify-content:flex-start">${esc(T("app.profile.edit_name"))}</button></div></div>
       ${launchMode() ? `<div class="card list" style="padding-top:6px;padding-bottom:6px;margin-top:16px">
-        <button class="row press" id="pmy"><span class="grow ttl">📋 ${esc(T("app.bd.mine"))}</span><span class="chev">${ICON.chev}</span></button>
-        <button class="row press" id="pfav"><span class="grow ttl">🤍 ${esc(T("app.bd.favs"))}</span><span class="chev">${ICON.chev}</span></button>
-        ${isMod() ? `<button class="row press" id="pmod"><span class="grow ttl">👮 ${esc(T("app.mod.title"))}</span><span class="chev">${ICON.chev}</span></button>` : ""}</div>` : `
+        <button class="row press" id="pmy"><span class="rico">${ICON.list}</span><span class="grow ttl">${esc(T("app.bd.mine"))}</span><span class="chev">${ICON.chev}</span></button>
+        <button class="row press" id="pfav"><span class="rico">${ICON.heart}</span><span class="grow ttl">${esc(T("app.bd.favs"))}</span><span class="chev">${ICON.chev}</span></button>
+        ${isMod() ? `<button class="row press" id="pmod"><span class="rico">${ICON.shield}</span><span class="grow ttl">${esc(T("app.mod.title"))}</span><span class="chev">${ICON.chev}</span></button>` : ""}</div>` : `
       <div class="label">${esc(T("app.rt.mine"))}</div>
       <div class="card list" style="padding-top:6px;padding-bottom:6px">${rt("passenger")}${a.driver ? rt("driver") : ""}</div>
-      ${isMod() ? `<div class="pad" style="margin-top:12px"><button class="btn ghost press" id="pmod">👮 ${esc(T("app.mod.title"))}</button></div>` : ""}
+      ${isMod() ? `<div class="pad" style="margin-top:12px"><button class="btn ghost press" id="pmod">${ICON.shield}${esc(T("app.mod.title"))}</button></div>` : ""}
       <div class="label">${esc(T("app.profile.mode"))}</div>
       <div class="pad">${seg([["passenger", T("app.role.passenger")], ["driver", T("app.role.driver")]], a.role, "data-role")}</div>`}
       ${a.role === "driver" && !launchMode() ? `<div class="label">${esc(T("app.profile.car"))}</div>
@@ -926,7 +946,7 @@
             <input type="checkbox" data-ns><span class="switch"></span></label>
           <textarea maxlength="200" rows="2" placeholder="${esc(T("app.rv.text_ph"))}"></textarea>
           <button class="btn press" data-send disabled>${esc(T("app.rv.send"))}</button>
-        </div>`).join("") : `<div class="empty" style="padding-top:40px"><div class="ic">⭐</div>${esc(T("app.rv.empty"))}</div>`}
+        </div>`).join("") : `<div class="empty" style="padding-top:40px"><div class="ic">★</div>${esc(T("app.rv.empty"))}</div>`}
     </div>`;
     $view.querySelectorAll(".rvcard").forEach((card) => {
       const id = +card.dataset.b;
@@ -986,7 +1006,7 @@
           <input type="date" id="dt" min="${iso(today)}" max="${iso(maxDate)}" value="${f.date}" class="overlay-input"></label></div>
       <div class="label">${esc(T("app.new.time"))}</div>
       <div class="chips">${times.map((t) => `<button class="chip press ${f.time === t ? "on" : ""}" data-time="${t}" ${past(t) ? "disabled" : ""}>${t}</button>`).join("")}
-        <label class="chip press ${times.includes(f.time) ? "" : "on"}" style="position:relative">${times.includes(f.time) ? "🕐" : f.time}
+        <label class="chip press ${times.includes(f.time) ? "" : "on"}" style="position:relative">${times.includes(f.time) ? ICON.clock : f.time}
           <input type="time" id="tm" value="${f.time}" class="overlay-input"></label></div>
       <div class="card" style="margin-top:18px">
         <div class="row2"><b>${esc(T("app.trip.free"))}</b><div class="ctl stepper"><button id="sm">−</button><span class="n" id="sn">${f.seats}</span><button id="sp">+</button></div></div>
@@ -1051,7 +1071,7 @@
           <span class="bar"></span><span></span><span></span>
           <span class="c to"></span><span class="p">${esc(place(tr.to))}</span><span class="t"></span>
         </div>
-        <div class="tripdate"><span class="pill">📅 ${esc(tr.day)}, ${esc(tr.time)}</span><span class="pill">${esc(tr.price_text)}</span></div>
+        <div class="tripdate"><span class="pill">${ICON.cal}${esc(tr.day)}, ${esc(tr.time)}</span><span class="pill">${esc(tr.price_text)}</span></div>
       </section>
       <div class="card" style="margin-top:14px"><div class="row2"><b>${esc(T("app.manage.booked_seats", { n: booked, total: tr.seats_total }))}</b><span class="pill brand">${esc(tr.seats_text)}</span></div>
         <div class="seatbar">${Array.from({ length: tr.seats_total }, (_, i) => `<span class="${i < booked ? "on" : ""}"></span>`).join("")}</div></div>
@@ -1081,8 +1101,20 @@
   };
 
   // ---------- доска объявлений ----------
-  const CAT_EMOJI = { rent: "🏠", rent_need: "🔑", sell: "🏷", buy: "🛒", job: "💼", service: "🛠" };
-  const CAT_BG = { rent: "#E0F7F4", rent_need: "#E8F0FF", sell: "#FFF1E6", buy: "#FDECEC", job: "#F1ECFF", service: "#FFF7D6" };
+  const CAT_BG = { rent: "#DDF8F3", rent_need: "#E4ECFF", sell: "#FFEEDD", buy: "#FFE6E4", job: "#EEE9FF", service: "#FFF4CC" };
+  const CAT_COLOR = { rent: "#0EA696", rent_need: "#3F6BF5", sell: "#F08A1C", buy: "#F04438", job: "#7A5AF8", service: "#D99A06" };
+  const CAT_ICON = {
+    rent: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+    rent_need: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9v3M18 12v3"/>',
+    sell: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    buy: '<path d="M3 4h3l2.5 11h10L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+    job: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    service: '<path d="M15 4a5 5 0 0 0-4.6 6.9L4 17.3A2 2 0 0 0 6.7 20l6.4-6.4A5 5 0 0 0 20 9l-3 3-3-1-1-3 3-3a5 5 0 0 0-1-1z"/>',
+  };
+  const catIcon = (c) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${CAT_ICON[c] || CAT_ICON.sell}</svg>`;
+  const catBg = (c) => CAT_BG[c] || "#F2F3F5";
+  const catColor = (c) => CAT_COLOR[c] || "#5B6472";
+  const catArt = (c) => CAT_ART[c] || CAT_ART.sell;
   const CAT_ART = {
     rent: '<svg viewBox="0 0 64 64"><path d="M10 30 32 12l22 18v22a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#12C2B0"/><path d="M6 31 32 9l26 22" stroke="#0B8F82" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="37" width="12" height="18" rx="2" fill="#fff"/><rect x="15" y="34" width="8" height="8" rx="1.5" fill="#E0F7F4"/><rect x="41" y="34" width="8" height="8" rx="1.5" fill="#E0F7F4"/></svg>',
     rent_need: '<svg viewBox="0 0 64 64"><circle cx="22" cy="30" r="13" fill="#4F7BFF"/><circle cx="22" cy="30" r="5" fill="#E8F0FF"/><path d="M33 30h23v7h-5v6h-6v-6h-12z" fill="#4F7BFF"/></svg>',
@@ -1102,16 +1134,16 @@
   const sub = (k) => T(`app.sub.${k}`);
 
   function lcard(x) {
-    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${CAT_EMOJI[x.cat] || "📋"}</span>`;
+    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${catArt(x.cat)}</span>`;
     return `<button class="lcard press" data-listing="${x.id}">
-      <span class="pic" style="background:${CAT_BG[x.cat] || "#F2F3F5"}">${pic}${x.photos > 1 ? `<span class="cnt">${x.photos}</span>` : ""}
+      <span class="pic" style="background:${catBg(x.cat)}">${pic}${x.photos > 1 ? `<span class="cnt">${x.photos}</span>` : ""}
         <span class="heart ${x.fav ? "on" : ""}" data-fav="${x.id}" role="button" aria-label="favorite">${HEART}</span></span>
       <span class="body"><b class="price">${esc(x.price_text)}</b><span class="ttl">${esc(x.title)}</span>
         ${x.tags && x.tags.length ? `<span class="tagline">${esc(x.tags.join(" · "))}</span>` : ""}
         <span class="muted small">${esc(x.where || place(x.place))} · ${esc(x.ago)}</span>
         ${x.status && x.status !== "active" ? `<span class="pill ${statusPill(x.status)}" style="align-self:flex-start;margin-top:4px">${esc(T(`app.bd.st.${x.status}`))}</span>` : ""}</span></button>`;
   }
-  const statusPill = (st) => ({ active: "open", expired: "hard", pending: "hard", draft: "none", closed: "none", removed: "closed" }[st] || "none");
+  const statusPill = (st) => ({ active: "open", expired: "hard", pending: "hard", fix: "hard", draft: "none", closed: "none", archived: "none", removed: "closed" }[st] || "none");
 
   async function toggleFav(el) {
     const id = +el.dataset.fav, on = !el.classList.contains("on");
@@ -1155,7 +1187,7 @@
     if (!f.items) { $list.innerHTML = `<div class="bgrid">${'<div class="skeleton" style="margin:0;height:230px"></div>'.repeat(4)}</div>`; return; }
     $list.innerHTML = f.items.length
       ? `<div class="bgrid">${f.items.map(lcard).join("")}</div>${f.more ? `<div class="pad"><button class="btn ghost press" id="bmore">${esc(T("app.bd.more"))}</button></div>` : ""}`
-      : `<div class="empty"><div class="ic">📋</div>${esc(T(f.q || filterCount(f) || f.cat ? "app.bd.nothing" : "app.bd.empty"))}</div>`;
+      : `<div class="empty"><div class="ic">${ICON.search}</div>${esc(T(f.q || filterCount(f) || f.cat ? "app.bd.nothing" : "app.bd.empty"))}</div>`;
     bindListings($list);
     const $more = document.getElementById("bmore");
     if ($more) $more.onclick = async () => {
@@ -1197,8 +1229,8 @@
   }
 
   function soonRow() {
-    const items = [["rides", "🚗", "app.svc.rides"], ["parcels", "📦", "app.svc.parcels"], ["taxi", "🚕", "app.svc.taxi"], ["tours", "🏔", "app.svc.tours"], ["hotels", "🏨", "app.svc.hotels"]];
-    return `<div class="soonrow">${items.map(([k, e, l]) => `<button class="soon press" data-soon="${k}"><span>${e}</span>${esc(T(l))}<i>${esc(T("app.soon"))}</i></button>`).join("")}</div>`;
+    const items = [["rides", "app.svc.rides"], ["parcels", "app.svc.parcels"], ["taxi", "app.svc.taxi"], ["tours", "app.svc.tours"], ["hotels", "app.svc.hotels"]];
+    return `<div class="soonrow">${items.map(([k, l]) => `<button class="soon press" data-soon="${k}"><span class="sart">${ART[k]}</span>${esc(T(l))}<i>${esc(T("app.soon"))}</i></button>`).join("")}</div>`;
   }
 
   // Главная в режиме запуска: только доска. Остальные сервисы — серые «скоро».
@@ -1208,7 +1240,7 @@
     const b = S.boot, counts = BOARD().counts;
     const name = acc().name ? acc().name.first : b.me.name;
     $view.innerHTML = `<div class="screen home">${topbar()}
-      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""} 👋</div>
+      <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""}</div>
       <h1 class="headline">${esc(T("app.h.board"))}</h1>
       <button class="search-in press" id="hsearch">${ICON.search}<span>${esc(T("app.bd.search"))}</span></button>
       <div class="cats">${BOARD().categories.map((c) => `<button class="cat press" data-cat="${c}"><span class="art" style="background:${CAT_BG[c]}">${CAT_ART[c]}</span>
@@ -1231,14 +1263,14 @@
     if (!S.board) S.board = newFilter();
     const f = S.board;
     const counts = BOARD().counts;
-    const cats = [[null, T("app.bd.all"), ""]].concat(BOARD().categories.map((c) => [c, `${CAT_EMOJI[c]} ${T(`app.cat.${c}`)}`, counts[c] ? ` ${counts[c]}` : ""]));
+    const cats = [[null, T("app.bd.all"), ""]].concat(BOARD().categories.map((c) => [c, T(`app.cat.${c}`), counts[c] ? ` ${counts[c]}` : ""]));
     const subs = f.cat ? BOARD().subcats[f.cat] : [];
     const nf = filterCount(f);
     $view.innerHTML = `<div class="screen">
       <div class="top-title"><h1>${esc(f.cat ? T(`app.cat.${f.cat}`) : T("app.bd.title"))}</h1></div>
       <div class="searchrow"><label class="search-in">${ICON.search}<input id="bq" type="search" enterkeyhint="search" placeholder="${esc(T("app.bd.search"))}" value="${esc(f.q)}"></label>
         <button class="fbtn press ${nf ? "on" : ""}" id="bfilter" aria-label="filters">${FILTER}${nf ? `<b>${nf}</b>` : ""}</button></div>
-      <div class="chips" id="bcats">${cats.map(([c, n, k]) => `<button class="chip press ${f.cat === c ? "on" : ""}" data-cat="${c || ""}">${esc(n)}<span class="cn">${esc(k)}</span></button>`).join("")}</div>
+      <div class="chips" id="bcats">${cats.map(([c, n, k]) => `<button class="chip press ${f.cat === c ? "on" : ""}" data-cat="${c || ""}">${c ? `<span class="ci" style="color:${f.cat === c ? "#fff" : catColor(c)}">${catIcon(c)}</span>` : ""}${esc(n)}<span class="cn">${esc(k)}</span></button>`).join("")}</div>
       ${subs.length ? `<div class="chips" style="margin-top:8px"><button class="chip sm press ${f.sub ? "" : "on"}" data-sub="">${esc(T("app.bd.all"))}</button>${subs.map((s) => `<button class="chip sm press ${f.sub === s ? "on" : ""}" data-sub="${s}">${esc(sub(s))}</button>`).join("")}</div>` : ""}
       ${nf ? `<div class="muted small" style="padding:10px 16px 0">${esc([f.place && place(f.place), f.district && T(`app.dist.${f.district}`), (f.min || f.max) && `${f.min || 0} — ${f.max || "∞"}`, f.photo && T("app.bd.with_photo"), f.sort !== "new" && T(`app.sort.${f.sort}`)].filter(Boolean).join(" · "))}</div>` : ""}
       <div id="blist" style="margin-top:14px"></div>
@@ -1294,86 +1326,97 @@
     let x;
     try { x = await api(`/api/board/${id}`); } catch (e) { return failed(e, () => SCREENS.listing({ id })); }
     if (!isTop("listing")) return;
+    const st = x.status || "active";
+    const live = st === "active";
     const pics = x.photos.length
-      ? `<div class="gallery" id="gal">${x.photos.map((p, i) => `<img src="${esc(p)}" alt="" data-i="${i}">`).join("")}</div>${x.photos.length > 1 ? `<div class="dots" id="gdots">${x.photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`
-      : `<div class="gallery none" style="background:${CAT_BG[x.cat] || "#F2F3F5"}"><span>${CAT_EMOJI[x.cat] || "📋"}</span></div>`;
+      ? `<div class="gallery" id="gal">${x.photos.map((p, i) => `<img src="${esc(p)}" alt="" data-i="${i}">`).join("")}</div>${x.photos.length > 1 ? `<div class="gcount" id="gcount">1 / ${x.photos.length}</div>` : ""}`
+      : `<div class="gallery none" style="background:${catBg(x.cat)}"><span class="bigart">${catArt(x.cat)}</span></div>`;
     const tools = `<div class="gtools"><button class="gbtn press" id="share" aria-label="share">${SHARE}</button>
-      ${x.status === "active" || !x.status ? `<button class="gbtn heart ${x.fav ? "on" : ""} press" data-fav="${x.id}" aria-label="favorite">${HEART}</button>` : ""}</div>`;
+      ${live ? `<button class="gbtn heart ${x.fav ? "on" : ""} press" data-fav="${x.id}" aria-label="favorite">${HEART}</button>` : ""}</div>`;
+    const note = x.note ? `<div class="notebox ${st === "fix" ? "warn" : "bad"}">
+        <b>${ICON.flag}${esc(T(st === "fix" ? "app.bd.fix_title" : "app.bd.removed_title"))}</b>
+        ${x.note.reasons.map((r) => `<span>• ${esc(r)}</span>`).join("")}${x.note.text ? `<p>${esc(x.note.text)}</p>` : ""}</div>` : "";
     let actions = "";
     if (x.own || (isMod() && x.can_edit)) {
-      const st = x.status;
-      actions = `<div class="card">
-        <div class="row2"><span class="pill ${statusPill(st)}">${esc(T(`app.bd.st.${st}`))}</span>
-          ${st === "active" ? `<span class="muted small">${esc(T("app.bd.days_left", { n: x.days_left }))}</span>` : ""}</div>
-        <div class="statrow"><span>👁 ${x.views}</span><span>📞 ${x.contacts}</span></div>
-        ${st === "pending" && isMod() ? `<div class="duo" style="margin-top:12px"><button class="btn press" id="approve">${esc(T("app.mod.approve"))}</button><button class="btn danger press" id="reject">${esc(T("app.mod.reject"))}</button></div>` : ""}
-        <button class="btn ghost press" id="edit" style="margin-top:12px">${esc(T(st === "draft" ? "app.bd.finish_draft" : "app.bd.edit"))}</button>
-        ${st === "active" ? (x.can_bump ? `<button class="btn press" id="bump" style="margin-top:10px">⬆️ ${esc(T("app.bd.bump"))}</button>` : `<div class="muted small" style="margin-top:10px;text-align:center">${esc(T("app.bd.bump_after", { d: x.next_bump }))}</div>`) : ""}
-        ${x.own && (x.can_renew || st === "expired") ? `<button class="btn press" id="renew" style="margin-top:10px">${esc(T("app.bd.renew"))}</button>` : ""}
-        ${st === "active" ? `<button class="btn ghost press" id="close" style="margin-top:10px">${esc(T("app.bd.close"))}</button>` : ""}
-        ${!x.own && isMod() && st !== "removed" ? `<button class="btn danger press" id="hide" style="margin-top:10px">${esc(T("app.mod.hide"))}</button>` : ""}
-        ${x.own ? `<button class="btn danger press" id="del" style="margin-top:10px">${esc(T("app.bd.delete"))}</button>` : ""}
+      const arch = x.archived;
+      const btns = [];
+      if (st === "pending" && isMod()) btns.push(`<button class="btn press" id="approve">${ICON.check}${esc(T("app.mod.approve"))}</button>
+        <div class="duo"><button class="btn soft press" id="tofix">${ICON.edit}${esc(T("app.mod.to_fix"))}</button><button class="btn danger press" id="reject">${esc(T("app.mod.reject"))}</button></div>`);
+      if (st === "fix" && x.own) btns.push(`<button class="btn press" id="edit">${ICON.edit}${esc(T("app.bd.fix_now"))}</button>`);
+      else if (!arch && st !== "removed") btns.push(`<button class="btn ${st === "draft" ? "" : "ghost"} press" id="edit">${ICON.edit}${esc(T(st === "draft" ? "app.bd.finish_draft" : "app.bd.edit"))}</button>`);
+      if (live && !arch) btns.push(x.can_bump ? `<button class="btn press" id="bump">${ICON.up}${esc(T("app.bd.bump"))}</button>`
+        : `<div class="hint">${ICON.up}${esc(T("app.bd.bump_after", { d: x.next_bump }))}</div>`);
+      if (arch) btns.push(`<button class="btn press" id="restore">${ICON.restore}${esc(T("app.bd.restore"))}</button>`);
+      if (live && !arch) btns.push(`<button class="btn ghost press" id="close">${ICON.archive}${esc(T("app.bd.close"))}</button>`);
+      if (x.own && st !== "removed") btns.push(`<button class="btn danger press" id="del">${ICON.trash}${esc(T(arch || st === "draft" ? "app.bd.delete_forever" : "app.bd.delete"))}</button>`);
+      if (!x.own && isMod() && live) btns.push(`<div class="duo"><button class="btn soft press" id="tofix">${ICON.edit}${esc(T("app.mod.to_fix"))}</button><button class="btn danger press" id="hide">${esc(T("app.mod.hide"))}</button></div>`);
+      actions = `<div class="card owner">
+        <div class="row2"><span class="pill ${statusPill(st)}">${esc(T(`app.bd.st.${st}`))}${x.sold ? ` · ${esc(T(`app.bd.sold.${x.sold}`))}` : ""}</span>
+          ${live && !arch ? `<span class="muted small">${esc(T("app.bd.days_left", { n: x.days_left }))}</span>` : ""}</div>
+        <div class="statrow">${viewsLine(x)}</div>
+        ${note}
+        <div class="stack">${btns.join("")}</div>
         ${x.mod && !x.own ? `<div class="muted small" style="margin-top:12px">${esc(T("app.mod.author", { name: x.mod.author, id: x.mod.author_id }))}</div>
           ${x.mod.banned ? `<span class="pill closed">${esc(T("app.mod.banned"))}</span>` : `<button class="linkbtn press" id="ban" style="color:var(--red)">${esc(T("app.mod.ban"))}</button>`}` : ""}
       </div>`;
     }
     let contact = "";
-    if (x.own) contact = "";
-    else if (x.contact) {
-      const c = x.contact;
-      contact = `<div class="bar-bottom duo">
-        ${c.phone ? `<a class="btn press" data-contact href="tel:${esc(c.phone)}">${ICON.phone}${esc(T("app.bd.call"))}</a>` : ""}
-        ${c.username ? `<a class="btn ${c.phone ? "ghost" : ""} press" data-contact data-tg="${esc(c.username)}" href="https://t.me/${esc(c.username)}">${ICON.chat}${esc(T("app.bd.write"))}</a>` : ""}</div>`;
-    } else {
-      contact = `<div class="card note">${ICON.lock}<span>${esc(T("app.bd.locked"))}</span></div>
-        <div class="bar-bottom"><button class="btn press" id="reg">${esc(T("app.bd.register"))}</button></div>`;
+    if (!x.own && live) {
+      if (x.contact) {
+        const c = x.contact;
+        contact = (c.phone || c.username) ? `<div class="bar-bottom duo">
+          ${c.phone ? `<button class="btn press" id="call">${ICON.phone}${esc(T("app.bd.call"))}</button>` : ""}
+          ${c.username ? `<button class="btn ${c.phone ? "dark" : ""} press" id="write">${ICON.chat}${esc(T("app.bd.write"))}</button>` : ""}</div>` : "";
+      } else {
+        contact = `<div class="card note">${ICON.lock}<span>${esc(T("app.bd.locked"))}</span></div>
+          <div class="bar-bottom"><button class="btn press" id="reg">${esc(T("app.bd.register"))}</button></div>`;
+      }
     }
     const letter = (x.author.name || "?").slice(0, 1).toUpperCase();
     $view.innerHTML = `<div class="screen listing"><div class="gwrap">${pics}${tools}</div>
       <div class="lhead"><div class="price">${esc(x.price_text)}</div><h1>${esc(x.title)}</h1>
-        <div class="muted small">${CAT_EMOJI[x.cat] || ""} ${esc(x.cat ? T(`app.cat.${x.cat}`) : "")}${x.sub ? ` · ${esc(sub(x.sub))}` : ""} · ${esc(x.where)} · ${esc(x.ago)}</div>
-        ${x.tags.length ? `<div class="chips wrap" style="margin-top:10px">${x.tags.map((g) => `<span class="pill none tagpill">${esc(g)}</span>`).join("")}</div>` : ""}</div>
+        <div class="crumbs"><span class="ci" style="color:${catColor(x.cat)}">${catIcon(x.cat)}</span>${esc(x.cat ? T(`app.cat.${x.cat}`) : "")}${x.sub ? ` · ${esc(sub(x.sub))}` : ""}</div>
+        <div class="crumbs">${ICON.pin}${esc(x.where)} · ${esc(x.ago)}</div>
+        ${x.tags.length ? `<div class="chips wrap" style="margin-top:12px">${x.tags.map((g) => `<span class="tagpill">${esc(g)}</span>`).join("")}</div>` : ""}</div>
+      ${actions || !note ? "" : note}
       ${x.text ? `<div class="ltext">${esc(x.text)}</div>` : ""}
       ${actions}
-      <div class="card person"><span class="ava">${esc(letter)}</span><span class="grow"><b>${esc(x.author.name)}</b><br>
-        <span class="muted small">${esc(x.author.by_mod ? T("app.bd.by_mod") : T("app.bd.author_since", { d: x.author.since }))}</span></span></div>
+      <div class="card person"><span class="ava grad">${esc(letter)}</span><span class="grow"><b>${esc(x.author.name)}</b><br>
+        <span class="muted small">${x.author.by_mod ? `${ICON.shield} ${esc(T("app.bd.by_mod"))}` : esc(T("app.bd.author_since", { d: x.author.since }))}</span></span></div>
       ${contact}
-      <div class="muted small" style="padding:4px 16px 0">${esc(T("app.bd.published_at", { d: x.date }))}${x.own ? "" : ` · 👁 ${x.views || 0}`}</div>
-      ${x.own ? "" : `<button class="linkbtn press" id="cmp">${esc(T("app.bd.complain"))}</button>`}
+      <div class="metaline">${esc(T("app.bd.published_at", { d: x.date }))}${x.own ? "" : ` · ${viewsLine(x)}`}</div>
+      ${x.own || !live ? "" : `<button class="linkbtn press" id="cmp">${ICON.flag}${esc(T("app.bd.complain"))}</button>`}
       ${x.similar && x.similar.length ? `<h2>${esc(T("app.bd.similar"))}</h2><div class="bgrid">${x.similar.map(lcard).join("")}</div>` : ""}
     </div>`;
     const gal = document.getElementById("gal");
     if (gal) {
       gal.onscroll = () => {
         const i = Math.round(gal.scrollLeft / gal.clientWidth);
-        document.querySelectorAll("#gdots i").forEach((d, k) => d.classList.toggle("on", k === i));
+        const c = document.getElementById("gcount"); if (c) c.textContent = `${i + 1} / ${x.photos.length}`;
       };
       gal.querySelectorAll("img").forEach((img) => { img.onclick = () => openViewer(x.photos, +img.dataset.i); });
     }
     document.getElementById("share").onclick = () => shareListing(x);
     bindListings($view);
-    $view.querySelectorAll("[data-contact]").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        api(`/api/board/${id}/contact`, { method: "POST" }).catch(() => {});
-        if (el.dataset.tg && tg && tg.openTelegramLink) { e.preventDefault(); tg.openTelegramLink(`https://t.me/${el.dataset.tg}`); }
-      });
-    });
-    const reg = document.getElementById("reg");
-    if (reg) reg.onclick = () => chooseRole("passenger", { screen: "listing", params: { id } });
+    const on = (elId, fn) => { const el = document.getElementById(elId); if (el) el.onclick = fn; };
+    on("call", () => callSheet(x));
+    on("write", () => writeTo(x));
+    on("reg", () => chooseRole("passenger", { screen: "listing", params: { id } }));
     const act = async (path, opts, confirmKey, doneKey, after) => {
       if (confirmKey && !(await confirmBox(T(confirmKey)))) return;
-      try { await api(path, opts); haptic("ok"); toast(T(doneKey)); dropLists(); after(); } catch (e) { toast(errorText(e)); }
+      try { const r = await api(path, opts); haptic("ok"); toast(T(typeof doneKey === "function" ? doneKey(r) : doneKey)); dropLists(); after(r); } catch (e) { toast(errorText(e)); }
     };
-    const on = (elId, fn) => { const el = document.getElementById(elId); if (el) el.onclick = fn; };
     const again = () => SCREENS.listing({ id });
     on("edit", () => { S.form = null; go("newListing", { id }); });
     on("bump", () => act(`/api/board/${id}/bump`, { method: "POST" }, null, "app.bd.bumped", again));
-    on("renew", () => act(`/api/board/${id}/renew`, { method: "POST" }, null, "app.bd.renewed", again));
-    on("close", () => act(`/api/board/${id}/close`, { method: "POST" }, "app.bd.close_confirm", "app.bd.closed", again));
-    on("del", () => act(`/api/board/${id}`, { method: "DELETE" }, "app.bd.delete_confirm", "app.bd.deleted", back));
+    on("restore", () => act(`/api/board/${id}/restore`, { method: "POST" }, null, (r) => r.status === "pending" ? "app.bd.sent_review" : "app.bd.restored", again));
+    on("close", () => closeSheet2(id, again));
+    on("del", () => act(`/api/board/${id}`, { method: "DELETE" }, x.archived || st === "draft" ? "app.bd.delete_forever_confirm" : "app.bd.delete_confirm",
+      (r) => r.status === "archived" ? "app.bd.to_archive" : "app.bd.deleted", (r) => (r.status === "archived" ? again() : back())));
     on("approve", () => act(`/api/board/${id}/approve`, { method: "POST" }, null, "app.mod.approved", again));
-    on("reject", () => act(`/api/board/${id}/reject`, { method: "POST" }, "app.mod.reject_confirm", "app.mod.rejected", again));
-    on("hide", () => act(`/api/board/${id}/hide`, { method: "POST" }, "app.mod.hide_confirm", "app.mod.hidden", again));
+    on("reject", () => reasonSheet(id, "reject", again));
+    on("tofix", () => reasonSheet(id, "fix", again));
+    on("hide", () => reasonSheet(id, "hide", again));
     on("ban", () => act("/api/mod/ban", { method: "POST", body: { user_id: x.mod.author_id } }, "app.mod.ban_confirm", "app.mod.banned_done", again));
     on("cmp", () => {
       const reasons = ["fraud", "spam", "other"];
@@ -1386,6 +1429,82 @@
         }));
     });
   };
+
+  const viewsLine = (x) => `<span class="views">${ICON.eye}${x.views || 0}${x.views_today ? `<em>+${x.views_today} ${esc(T("app.bd.today"))}</em>` : ""}</span>`;
+
+  // Звонок: tel:-ссылки внутри Telegram на iPhone не открываются — показываем номер крупно,
+  // даём скопировать или получить сообщением от бота (там номер нажимается и звонит).
+  function callSheet(x) {
+    const phone = x.contact.phone;
+    haptic("light");
+    sheet(`<h3>${esc(x.author.name)}</h3><div class="bignum">${esc(phone)}</div>
+      <a class="btn press" href="tel:${esc(phone.replace(/[^+\d]/g, ""))}" id="tel">${ICON.phone}${esc(T("app.bd.call_now"))}</a>
+      <div class="duo" style="margin-top:10px"><button class="btn ghost press" id="copy">${ICON.copy}${esc(T("app.bd.copy"))}</button>
+        <button class="btn ghost press" id="tochat">${ICON.chat}${esc(T("app.bd.to_chat"))}</button></div>
+      <p class="muted small" style="margin:12px 2px 0">${esc(T("app.bd.call_hint"))}</p>`, (panel) => {
+      panel.querySelector("#copy").onclick = async () => {
+        if (await copyText(phone)) { haptic("ok"); toast(T("app.bd.copied")); } else toast(phone);
+      };
+      panel.querySelector("#tochat").onclick = async () => {
+        try { await api(`/api/board/${x.id}/phone`, { method: "POST" }); haptic("ok"); closeSheet(); toast(T("app.bd.sent_to_chat")); } catch (e) { toast(errorText(e)); }
+      };
+    });
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* старый WebView */ }
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  // «Написать»: чат с продавцом, в поле уже текст про объявление — продавец сразу понимает, о чём речь.
+  function writeTo(x) {
+    haptic("light");
+    const text = T("app.bd.write_text", { title: x.title, price: x.price_text, link: `https://t.me/${S.boot.bot}?start=l_${x.id}` });
+    const url = `https://t.me/${x.contact.username}?text=${encodeURIComponent(text)}`;
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+  }
+
+  function closeSheet2(id, after) {
+    sheet(`<h3>${esc(T("app.bd.close_q"))}</h3>
+      <button class="opt" data-sold="here">${esc(T("app.bd.sold.here"))}</button>
+      <button class="opt" data-sold="other">${esc(T("app.bd.sold.other"))}</button>
+      <button class="opt" data-sold="">${esc(T("app.bd.sold.none"))}</button>
+      <p class="muted small" style="margin:10px 2px 0">${esc(T("app.bd.close_hint"))}</p>`, (panel) => {
+      panel.querySelectorAll("[data-sold]").forEach((el) => {
+        el.onclick = async () => {
+          closeSheet();
+          try { await api(`/api/board/${id}/close`, { method: "POST", body: { sold: el.dataset.sold || null } }); haptic("ok"); toast(T("app.bd.to_archive")); dropLists(); after(); } catch (e) { toast(errorText(e)); }
+        };
+      });
+    });
+  }
+
+  // Модератор: причины («На доработку», «Отклонить», «Скрыть») — несколько готовых и свой текст.
+  const MOD_REASONS = ["photo", "text", "price", "category", "contact", "duplicate", "forbidden"];
+  function reasonSheet(id, action, after) {
+    const picked = new Set();
+    sheet(`<h3>${esc(T(`app.mod.reason_${action}`))}</h3>
+      <div class="chips wrap">${MOD_REASONS.map((r) => `<button class="chip press" data-mr="${r}">${esc(T(`mr.${r}`))}</button>`).join("")}</div>
+      <textarea id="mrtext" class="mtext" rows="3" maxlength="300" placeholder="${esc(T("app.mod.reason_ph"))}"></textarea>
+      <button class="btn ${action === "fix" ? "" : "danger"} press" id="mrgo" style="margin-top:12px">${esc(T(`app.mod.do_${action}`))}</button>`, (panel) => {
+      panel.querySelectorAll("[data-mr]").forEach((el) => {
+        el.onclick = () => { const r = el.dataset.mr; picked.has(r) ? picked.delete(r) : picked.add(r); el.classList.toggle("on", picked.has(r)); haptic("light"); };
+      });
+      panel.querySelector("#mrgo").onclick = async () => {
+        const text = panel.querySelector("#mrtext").value.trim();
+        if (action !== "hide" && !picked.size && !text) return toast(T("app.mod.need_reason"));
+        try {
+          await api(`/api/board/${id}/${action}`, { method: "POST", body: { reasons: [...picked], text } });
+          haptic("ok"); closeSheet(); toast(T(`app.mod.done_${action}`)); dropLists(); after();
+        } catch (e) { toast(errorText(e)); }
+      };
+    });
+  }
+
   function dropLists() { for (const f of [S.board, S.home]) if (f) f.items = null; reloadBoot().catch(() => {}); }
 
   // Фото уменьшаем на телефоне до 1280 px: меньше трафика в горах, а перекодирование убирает EXIF.
@@ -1438,7 +1557,7 @@
     $view.innerHTML = `<div class="screen">
       <div class="top-title"><h1>${esc(title)}</h1></div>
       <div class="label">${esc(T("app.bd.cat"))}</div>
-      <div class="chips wrap" style="padding:0 16px">${BOARD().categories.map((c) => chip("data-cat", c, f.category, `${CAT_EMOJI[c]} ${T(`app.cat.${c}`)}`)).join("")}</div>
+      <div class="chips wrap" style="padding:0 16px">${BOARD().categories.map((c) => `<button class="chip press ${f.category === c ? "on" : ""}" data-cat="${c}"><span class="ci" style="color:${f.category === c ? "#fff" : catColor(c)}">${catIcon(c)}</span>${esc(T(`app.cat.${c}`))}</button>`).join("")}</div>
       ${f.category ? `<div class="chips wrap" style="padding:10px 16px 0">${BOARD().subcats[f.category].map((s) => chip("data-sub", s, f.subcat, sub(s))).join("")}</div>` : ""}
       <div class="form" style="margin-top:12px">
         <label>${esc(T("app.bd.f.title"))}<input id="ltitle" maxlength="80" placeholder="${esc(T("app.bd.f.title_ph"))}" value="${esc(f.title)}"></label>
@@ -1467,7 +1586,7 @@
         <label class="row2 toggle"><span><b>${esc(T("app.bd.f.show_phone"))}</b><br><span class="muted small">${esc(T("app.bd.f.show_phone_sub"))}</span></span>
           <input type="checkbox" id="lphone" ${f.show_phone ? "checked" : ""}><span class="switch"></span></label>
       </div>
-      ${isMod() ? `<div class="label">👮 ${esc(T("app.mod.for_other"))}</div>
+      ${isMod() ? `<div class="label">${esc(T("app.mod.for_other"))}</div>
         <div class="form" style="padding-top:0"><label>${esc(T("app.mod.owner_name"))}<input id="lcname" maxlength="64" value="${esc(f.contact_name)}"></label>
         <label>${esc(T("app.mod.owner_phone"))}<input id="lcphone" inputmode="tel" maxlength="20" placeholder="+992 …" value="${esc(f.contact_phone)}"></label></div>
         <div class="muted small" style="padding:6px 16px 0">${esc(T("app.mod.consent"))}</div>` : ""}
@@ -1546,8 +1665,8 @@
   };
 
   function feedListing(x) {
-    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${CAT_EMOJI[x.cat]}</span>`;
-    return `<button class="fcard flist press" data-listing="${x.id}"><span class="art" style="background:${CAT_BG[x.cat]}">${pic}</span>
+    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${catArt(x.cat)}</span>`;
+    return `<button class="fcard flist press" data-listing="${x.id}"><span class="art" style="background:${catBg(x.cat)}">${pic}</span>
       <span class="body"><span class="price">${esc(x.price_text)}</span><span class="r">${esc(x.title)}</span>
         <span class="muted small">${esc(x.where || place(x.place))} · ${esc(x.ago)}</span></span></button>`;
   }
@@ -1564,16 +1683,16 @@
     $view.innerHTML = `<div class="screen"><div class="top-title"><h1>${esc(T("app.mod.title"))}</h1>
         <p>${esc(T(d.premod ? "app.mod.premod_on" : "app.mod.premod_off"))}</p></div>
       <div class="stats">${stat(s.live, "app.mod.s.live")}${stat(s.new_day, "app.mod.s.new_day")}${stat(s.pending, "app.mod.s.pending")}
-        ${stat(s.views, "app.mod.s.views")}${stat(s.contacts, "app.mod.s.contacts")}${stat(s.users, "app.mod.s.users")}
-        ${stat(s.by_mod, "app.mod.s.by_mod")}${stat(s.favorites, "app.mod.s.favorites")}</div>
+        ${stat(s.views, "app.mod.s.views")}${stat(s.views_today, "app.mod.s.views_today")}${stat(s.users, "app.mod.s.users")}
+        ${stat(s.fix, "app.mod.s.fix")}${stat(s.favorites, "app.mod.s.favorites")}</div>
       <div class="pad" style="margin-top:14px"><button class="btn press" id="madd">${ICON.plus}${esc(T("app.bd.add"))}</button></div>
-      <div class="card note" style="margin-top:12px">💡<span>${esc(T("app.mod.forward_hint"))}</span></div>
+      <div class="card note tip" style="margin-top:12px">${ICON.bulb}<span>${esc(T("app.mod.forward_hint"))}</span></div>
       <h2>${esc(T("app.mod.pending"))} · ${d.pending.length}</h2>
       ${d.pending.length ? `<div class="bgrid">${d.pending.map(lcard).join("")}</div>` : `<div class="empty small">${esc(T("app.mod.none"))}</div>`}
       <h2>${esc(T("app.mod.complaints"))} · ${d.complaints.length}</h2>
       ${d.complaints.length ? d.complaints.map((c) => `<div class="card cmpl">
           <div class="row2"><b>${esc(c.reason)}</b><span class="pill ${statusPill(c.status)}">${esc(T(`app.bd.st.${c.status}`))}</span></div>
-          <button class="row press" data-listing="${c.listing.id}" style="width:100%;text-align:left;margin-top:8px"><span class="mthumb" style="background:${CAT_BG[c.listing.cat]}">${c.listing.photo ? `<img src="${esc(c.listing.photo)}" alt="">` : CAT_EMOJI[c.listing.cat]}</span>
+          <button class="row press" data-listing="${c.listing.id}" style="width:100%;text-align:left;margin-top:8px"><span class="mthumb" style="background:${catBg(c.listing.cat)}">${c.listing.photo ? `<img src="${esc(c.listing.photo)}" alt="">` : catArt(c.listing.cat)}</span>
             <span class="grow"><span class="ttl">${esc(c.listing.title)}</span><br><span class="muted small">${esc(c.listing.price_text)}</span></span></button>
           <div class="duo" style="margin-top:10px"><button class="btn ghost press" data-cmp="${c.id}:dismiss">${esc(T("app.mod.dismiss"))}</button>
             <button class="btn danger press" data-cmp="${c.id}:delete">${esc(T("app.mod.remove"))}</button></div>

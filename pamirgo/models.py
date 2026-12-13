@@ -194,7 +194,9 @@ class Listing(Base):
     price: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None — «договорная»
     currency: Mapped[str] = mapped_column(String(3), default="TJS")
     show_phone: Mapped[bool] = mapped_column(Boolean, default=True)
-    # draft — черновик модератора; pending — ждёт проверки; active/closed/deleted/removed
+    # draft — черновик модератора; pending — ждёт проверки; fix — модератор вернул на доработку;
+    # active — опубликовано; closed — снято автором, archived — «удалено» автором (оба в архиве, можно вернуть);
+    # removed — отклонено или скрыто модератором; deleted — удалено насовсем
     status: Mapped[str] = mapped_column(String(16), default="active", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
@@ -209,6 +211,8 @@ class Listing(Base):
     contacts: Mapped[int | None] = mapped_column(Integer, nullable=True)  # сколько раз открыли контакт
     bumped_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    mod_note: Mapped[str | None] = mapped_column(String(600), nullable=True)  # JSON: причины проверки
+    sold: Mapped[str | None] = mapped_column(String(8), nullable=True)        # при снятии: here / other
 
 
 class Photo(Base):
@@ -245,3 +249,4 @@ class ListingView(Base):
 
     listing_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # для «+N сегодня»

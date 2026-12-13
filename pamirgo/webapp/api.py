@@ -26,7 +26,7 @@ from .auth import check_init_data
 log = logging.getLogger(__name__)
 PAGE = 20
 # Ключи переводов, которые нужны приложению целиком.
-STRING_PREFIXES = ("app.", "cm.r.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.", "cur.")
+STRING_PREFIXES = ("app.", "cm.r.", "mr.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.", "cur.")
 
 BOT = web.AppKey("bot", Bot)
 TOKEN = web.AppKey("token", str)
