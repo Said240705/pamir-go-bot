@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import (
-    Account, Booking, Complaint, DriverProfile, Identity, Parcel, ParcelOffer, RoadReport, Trip, User,
+    Account, Booking, Complaint, DriverProfile, Identity, Listing, Parcel, ParcelOffer, RoadReport, Trip, User,
 )
 from .timeutil import local_now
 
@@ -431,6 +431,9 @@ async def resolve_target(session: AsyncSession, object_type: str, object_id: int
     if object_type == "report":
         obj = await session.get(RoadReport, object_id)
         return obj, obj and obj.user_id
+    if object_type == "listing":
+        obj = await session.get(Listing, object_id)
+        return obj, obj and obj.user_id
     return None, None
 
 
@@ -475,6 +478,8 @@ async def delete_object(session: AsyncSession, object_type: str, object_id: int)
         obj.status = "closed"
     elif object_type == "report":
         obj.is_deleted = True
+    elif object_type == "listing":
+        obj.status = "removed"  # фото удалит фоновая задача
 
 
 async def resolve_complaint(session: AsyncSession, complaint_id: int, action: str) -> Complaint:

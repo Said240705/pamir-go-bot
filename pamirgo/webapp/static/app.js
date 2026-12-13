@@ -198,6 +198,7 @@
     <circle cx="27" cy="46" r="8.5" fill="#1F2937"/><circle cx="27" cy="46" r="3.5" fill="#D1D5DB"/>
     <circle cx="70" cy="46" r="8.5" fill="#1F2937"/><circle cx="70" cy="46" r="3.5" fill="#D1D5DB"/>${extra}</svg>`;
   const ART = {
+    board: '<svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="8" fill="#F5C77E"/><rect x="11" y="13" width="42" height="38" rx="6" fill="#E9AE5B"/><rect x="15" y="17" width="16" height="15" rx="2" fill="#fff" transform="rotate(-4 23 24)"/><rect x="34" y="18" width="15" height="13" rx="2" fill="#E0F7F4"/><rect x="17" y="35" width="14" height="12" rx="2" fill="#FFE1E1"/><rect x="34" y="34" width="15" height="14" rx="2" fill="#fff" transform="rotate(3 41 41)"/><circle cx="23" cy="18" r="2.2" fill="#DC2626"/><circle cx="41.5" cy="19" r="2.2" fill="#12C2B0"/><circle cx="24" cy="36" r="2.2" fill="#2563EB"/><circle cx="41" cy="35" r="2.2" fill="#DC2626"/><path d="M18 23h9M18 26.5h6M37 23h8M37 26h5M37 39h8M37 42.5h6" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round"/></svg>',
     rides: car("gRide", "#43E3D2", "#0EA696"),
     create: car("gCreate", "#43E3D2", "#0EA696", '<circle cx="84" cy="12" r="11" fill="#0B1524"/><path d="M84 6.5v11M78.5 12h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'),
     taxi: car("gTaxi", "#FFC067", "#F08A1C"),
@@ -303,18 +304,20 @@
     const name = acc().name ? acc().name.first : b.me.name;
     const actions = {
       rides: () => go("search"), parcels: () => go("parcels"), drive: startCreate, my: () => go("my"),
-      reviews: () => go("reviews"), profile: () => go("profile"), bot: () => openBot(""),
+      reviews: () => go("reviews"), profile: () => go("profile"), bot: () => openBot(""), board: () => go("board"),
     };
     const pages = [[
       { k: "rides", wide: true, label: T("app.tile.rides"), sub: T("app.week", { n: b.stats.trips }) },
       { k: "parcels", label: T("app.tile.parcels") },
       { k: "drive", label: T("app.tile.drive") },
+      { k: "board", wide: true, label: T("app.tile.board"), sub: boardTotal() },
       { k: "my", label: T("app.tile.short_my") },
       { k: "reviews", label: T("app.tile.reviews"), badge: b.to_review ? String(b.to_review) : "" },
-      { k: "profile", label: T("app.tile.profile") },
-      { k: "bot", label: T("app.tile.bot") },
-    ], SOON()];
-    const feed = [reviewCard(), ...b.upcoming.map((tr) => feedTrip(tr, `data-trip="${tr.id}"`)),
+    ], [{ k: "profile", label: T("app.tile.profile") }, { k: "bot", label: T("app.tile.bot") }, ...SOON()]];
+    const ads = b.board.latest.slice(0, 2).map(feedListing);
+    const feed = [reviewCard(), ...b.upcoming.slice(0, 2).map((tr) => feedTrip(tr, `data-trip="${tr.id}"`)),
+      ...ads, feedPromo("board", "board", T("app.bd.promo_t"), T("app.bd.promo_s")),
+      ...b.upcoming.slice(2).map((tr) => feedTrip(tr, `data-trip="${tr.id}"`)),
       feedPromo("parcels", "parcels", T("app.promo.parcel_t"), T("app.promo.parcel_s")),
       feedPromo("drive", "drive", T("app.promo.driver_t"), T("app.promo.driver_s"))].filter(Boolean);
     $view.innerHTML = `<div class="screen home">${topbar()}
@@ -329,6 +332,7 @@
     document.getElementById("fab").onclick = () => { haptic("light"); go("search"); };
     bindHome(actions);
     bindTrips($view);
+    bindListings($view);
   };
 
   SCREENS.driverHome = async () => {
@@ -336,17 +340,16 @@
     const b = S.boot;
     const actions = {
       create: startCreate, parcels: () => go("parcels"), my: () => { S.myTab = "t"; go("my"); }, find: () => go("search"),
-      reviews: () => go("reviews"), profile: () => go("profile"), bot: () => openBot(""),
+      reviews: () => go("reviews"), profile: () => go("profile"), bot: () => openBot(""), board: () => go("board"),
     };
     const pages = [[
       { k: "create", wide: true, label: T("app.tile.create") },
       { k: "my", label: T("app.tile.short_my") },
       { k: "parcels", label: T("app.tile.parcels") },
+      { k: "board", wide: true, label: T("app.tile.board"), sub: boardTotal() },
       { k: "find", label: T("app.tile.short_find") },
       { k: "reviews", label: T("app.tile.reviews"), badge: b.to_review ? String(b.to_review) : "" },
-      { k: "profile", label: T("app.tile.profile") },
-      { k: "bot", label: T("app.tile.bot") },
-    ], SOON()];
+    ], [{ k: "profile", label: T("app.tile.profile") }, { k: "bot", label: T("app.tile.bot") }, ...SOON()]];
     const name = acc().name ? acc().name.first : b.me.name;
     $view.innerHTML = `<div class="screen home">${topbar()}
       <div class="meta">${esc(b.greeting)}${name ? `, ${esc(name)}` : ""} 👋<span class="pill drv">${esc(T("app.role.driver"))}</span></div>
@@ -366,10 +369,12 @@
       <span class="qchip ${pending ? "hot" : ""}"><b>${pending}</b> ${esc(T("app.driver.pending"))}</span>`;
     const cards = data.trips.map((x) => feedTrip({ ...x.trip, seats_text: T("app.my.pending", { n: x.pending }) }, `data-manage="${x.trip.id}"`));
     document.getElementById("dfeed").innerHTML = [reviewCard(), ...cards,
-      cards.length ? "" : feedPromo("create", "create", T("app.tile.create"), T("app.driver.no_trips"))].join("");
+      cards.length ? "" : feedPromo("create", "create", T("app.tile.create"), T("app.driver.no_trips")),
+      ...b.board.latest.slice(0, 2).map(feedListing)].join("");
     const rv = document.getElementById("rvb");
     if (rv) rv.onclick = () => { haptic("light"); go("reviews"); };
     $view.querySelectorAll("[data-promo]").forEach((el) => { el.onclick = startCreate; });
+    bindListings($view);
     $view.querySelectorAll("[data-manage]").forEach((el) => { el.onclick = () => { haptic("light"); go("manage", { id: +el.dataset.manage }); }; });
   };
 
@@ -570,13 +575,21 @@
   SCREENS.my = async () => {
     setHeader(bgColor());
     loading(2);
-    let data, alerts;
-    try { [data, alerts] = await Promise.all([api("/api/my"), api("/api/alerts")]); } catch (e) { return failed(e, SCREENS.my); }
+    let data, alerts, ads;
+    try { [data, alerts, ads] = await Promise.all([api("/api/my"), api("/api/alerts"), api("/api/my/listings")]); } catch (e) { return failed(e, SCREENS.my); }
     if (!isTop("my")) return; // пока грузили, пользователь ушёл
     const showTrips = isDriver() || data.trips.length > 0;
-    const tab = showTrips ? (S.myTab || (isDriver() ? "t" : "b")) : "b";
+    const tabs = ["b"].concat(showTrips ? ["t"] : [], ["l"]);
+    const tab = tabs.includes(S.myTab) ? S.myTab : (isDriver() ? "t" : "b");
     let body;
-    if (tab === "b") {
+    if (tab === "l") {
+      body = ads.items.length ? `<div class="card list" style="padding-top:2px;padding-bottom:2px">${ads.items.map((x) => `<button class="row press" data-listing="${x.id}" style="width:100%;text-align:left">
+          <span class="mthumb" style="background:${CAT_BG[x.cat]}">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : CAT_EMOJI[x.cat]}</span>
+          <span class="grow"><span class="ttl">${esc(x.title)}</span><br><span class="muted small">${esc(x.price_text)}</span></span>
+          <span class="pill ${x.status === "active" ? "open" : x.status === "expired" ? "hard" : "none"}">${esc(x.status === "active" ? T("app.bd.days_left", { n: x.days_left }) : T(`app.bd.st.${x.status}`))}</span></button>`).join("")}</div>`
+        : `<div class="empty"><div class="ic">📋</div>${esc(T("app.bd.mine_empty"))}</div>`;
+      body += `<div class="pad"><button class="btn ghost press" id="newad">${ICON.plus}${esc(T("app.bd.add"))}</button></div>`;
+    } else if (tab === "b") {
       body = data.bookings.length ? data.bookings.map((b) => `<div class="card">
           <button class="trip press" data-trip="${b.trip.id}" style="width:100%;text-align:left">
             <div class="route">${esc(place(b.trip.from))}<span class="arrow">${ICON.arrow}</span>${esc(place(b.trip.to))}</div>
@@ -600,8 +613,7 @@
           <button class="mini no press" data-unalert="${a.id}" aria-label="delete">${ICON.x}</button></div>`).join("")}</div>`;
     }
     $view.innerHTML = `<div class="screen"><div class="top-title"><h1>${esc(T("app.tab.my"))}</h1></div>
-      ${showTrips ? `<div class="seg-ctl"><button data-mt="b" class="${tab === "b" ? "on" : ""}">${esc(T("app.my.bookings"))}</button>
-        <button data-mt="t" class="${tab === "t" ? "on" : ""}">${esc(T("app.my.trips"))}</button></div>` : ""}${body}</div>`;
+      <div class="seg-ctl" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((k) => `<button data-mt="${k}" class="${tab === k ? "on" : ""}">${esc(T({ b: "app.my.bookings", t: "app.my.trips", l: "app.bd.mine" }[k]))}</button>`).join("")}</div>${body}</div>`;
     $view.querySelectorAll("[data-mt]").forEach((el) => { el.onclick = () => { S.myTab = el.dataset.mt; haptic("light"); SCREENS.my(); }; });
     $view.querySelectorAll("[data-cancel]").forEach((el) => { el.onclick = () => cancelBooking(+el.dataset.cancel, SCREENS.my); });
     $view.querySelectorAll("[data-unalert]").forEach((el) => {
@@ -612,7 +624,10 @@
     $view.querySelectorAll("[data-manage]").forEach((el) => { el.onclick = () => { haptic("light"); go("manage", { id: +el.dataset.manage }); }; });
     const create = document.getElementById("create");
     if (create) create.onclick = startCreate;
+    const newad = document.getElementById("newad");
+    if (newad) newad.onclick = startListing;
     bindTrips($view);
+    bindListings($view);
   };
 
   // ---------- регистрация ----------
@@ -632,8 +647,10 @@
         <span class="grow"><b>${esc(T("app.role.passenger"))}</b><span class="muted">${esc(T("app.role.passenger_sub"))}</span></span><span class="chev">${ICON.chev}</span></button>
       <button class="card role press" data-role="driver"><span class="ric">${ICON.steer}</span>
         <span class="grow"><b>${esc(T("app.role.driver"))}</b><span class="muted">${esc(T("app.role.driver_sub"))}</span></span><span class="chev">${ICON.chev}</span></button>
+      <button class="linkbtn press" id="browse">📋 ${esc(T("app.bd.browse"))}</button>
       <p class="muted small" style="text-align:center;padding:4px 24px">${esc(T("app.welcome.note"))}</p>
     </div>`;
+    document.getElementById("browse").onclick = () => { haptic("light"); go("board"); };
     $view.querySelectorAll("[data-lang]").forEach((el) => { el.onclick = () => setLang(el.dataset.lang); });
     $view.querySelectorAll("[data-role]").forEach((el) => { el.onclick = () => chooseRole(el.dataset.role); });
   };
@@ -677,6 +694,7 @@
     S.stack = [];
     if (then === "profile") { S.stack = [{ screen: "profile" }]; return render(); }
     if (then === "newTrip" && isDriver()) return go("newTrip");
+    if (then && then.screen) { S.stack = [{ screen: "board" }, { screen: then.screen, params: then.params }]; return render(); }
     render();
   }
 
@@ -1038,6 +1056,292 @@
     };
   };
 
+  // ---------- доска объявлений ----------
+  const CAT_EMOJI = { rent: "🏠", rent_need: "🔑", sell: "🏷", buy: "🛒", job: "💼", service: "🛠" };
+  const CAT_BG = { rent: "#E0F7F4", rent_need: "#E8F0FF", sell: "#FFF1E6", buy: "#FDECEC", job: "#F1ECFF", service: "#FFF7D6" };
+  const BOARD = () => S.boot.board;
+  const boardTotal = () => { const n = Object.values(BOARD().counts).reduce((a, x) => a + x, 0); return n ? String(n) : ""; };
+
+  function lcard(x) {
+    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${CAT_EMOJI[x.cat]}</span>`;
+    return `<button class="lcard press" data-listing="${x.id}">
+      <span class="pic" style="background:${CAT_BG[x.cat]}">${pic}${x.photos > 1 ? `<span class="cnt">${x.photos}</span>` : ""}</span>
+      <span class="body"><b class="price">${esc(x.price_text)}</b><span class="ttl">${esc(x.title)}</span>
+        <span class="muted small">${esc(place(x.place))} · ${esc(x.ago)}</span></span></button>`;
+  }
+  function bindListings(root) {
+    root.querySelectorAll("[data-listing]").forEach((el) => { el.onclick = () => { haptic("light"); go("listing", { id: +el.dataset.listing }); }; });
+  }
+
+  // Подать объявление может только зарегистрированный (номер + имя) — так меньше спама.
+  function startListing() {
+    haptic("light");
+    if (!personReady()) return chooseRole("passenger", { screen: "newListing" });
+    go("newListing");
+  }
+
+  async function loadBoard(more) {
+    const b = S.board;
+    const key = `${b.cat || ""}|${b.place || ""}|${b.q}`;
+    const offset = more ? b.items.length : 0;
+    const qs = new URLSearchParams({ offset });
+    if (b.cat) qs.set("cat", b.cat);
+    if (b.place) qs.set("place", b.place);
+    if (b.q) qs.set("q", b.q);
+    b.key = key;
+    const r = await api(`/api/board?${qs}`);
+    if (b.key !== key) return false;  // пока грузили, фильтр поменяли
+    b.items = more ? b.items.concat(r.items) : r.items;
+    b.more = r.more;
+    return true;
+  }
+
+  function boardList() {
+    const b = S.board;
+    const $list = document.getElementById("blist");
+    if (!$list) return;
+    if (!b.items) { $list.innerHTML = '<div class="skeleton" style="margin:0 16px 10px"></div>'.repeat(2); return; }
+    $list.innerHTML = b.items.length
+      ? `<div class="bgrid">${b.items.map(lcard).join("")}</div>${b.more ? `<div class="pad"><button class="btn ghost press" id="bmore">${esc(T("app.bd.more"))}</button></div>` : ""}`
+      : `<div class="empty"><div class="ic">📋</div>${esc(T("app.bd.empty"))}</div>`;
+    bindListings($list);
+    const $more = document.getElementById("bmore");
+    if ($more) $more.onclick = async () => {
+      $more.disabled = true;
+      try { await loadBoard(true); boardList(); } catch (e) { $more.disabled = false; toast(errorText(e)); }
+    };
+  }
+
+  async function refreshBoard() {
+    S.board.items = null;
+    boardList();
+    try { if (await loadBoard(false)) boardList(); } catch (e) { const $l = document.getElementById("blist"); if ($l) $l.innerHTML = `<div class="empty">${esc(errorText(e))}</div>`; }
+  }
+
+  SCREENS.board = () => {
+    setHeader(bgColor());
+    if (!S.board) S.board = { cat: null, place: null, q: "", items: null, more: false };
+    const b = S.board;
+    const counts = BOARD().counts;
+    const cats = [[null, T("app.bd.all"), ""]].concat(BOARD().categories.map((c) => [c, `${CAT_EMOJI[c]} ${T(`app.cat.${c}`)}`, counts[c] ? ` ${counts[c]}` : ""]));
+    $view.innerHTML = `<div class="screen">
+      <div class="top-title"><h1>${esc(T("app.bd.title"))}</h1></div>
+      <label class="search-in">${ICON.search}<input id="bq" type="search" enterkeyhint="search" placeholder="${esc(T("app.bd.search"))}" value="${esc(b.q)}"></label>
+      <div class="chips" id="bcats">${cats.map(([c, n, k]) => `<button class="chip press ${b.cat === c ? "on" : ""}" data-cat="${c || ""}">${esc(n)}<span class="cn">${esc(k)}</span></button>`).join("")}</div>
+      <div class="chips" style="margin-top:8px"><button class="chip press sm ${b.place ? "on" : ""}" id="bplace">${PIN}${esc(b.place ? place(b.place) : T("app.bd.everywhere"))}</button></div>
+      <div id="blist" style="margin-top:14px"></div>
+    </div>
+    <button class="fab press" id="fab">${ICON.plus}<span>${esc(T("app.bd.add"))}</span></button>`;
+    $view.querySelectorAll("[data-cat]").forEach((el) => {
+      el.onclick = () => { haptic("light"); b.cat = el.dataset.cat || null; SCREENS.board(); };
+    });
+    document.getElementById("bplace").onclick = () => {
+      const opts = [[null, T("app.bd.everywhere")]].concat(BOARD().places.map((p) => [p, place(p)]));
+      sheet(`<h3>${esc(T("app.bd.f.place"))}</h3>${opts.map(([p, n]) => `<button class="opt ${b.place === p ? "on" : ""}" data-p="${p || ""}">${esc(n)}${b.place === p ? ICON.check : ""}</button>`).join("")}`,
+        (panel) => panel.querySelectorAll("[data-p]").forEach((el) => {
+          el.onclick = () => { b.place = el.dataset.p || null; closeSheet(); SCREENS.board(); };
+        }));
+    };
+    const $q = document.getElementById("bq");
+    $q.oninput = () => {
+      clearTimeout(SCREENS.board.t);
+      SCREENS.board.t = setTimeout(() => { b.q = $q.value.trim(); refreshBoard(); }, 400);
+    };
+    $q.onkeydown = (e) => { if (e.key === "Enter") { $q.blur(); clearTimeout(SCREENS.board.t); b.q = $q.value.trim(); refreshBoard(); } };
+    document.getElementById("fab").onclick = startListing;
+    const active = $view.querySelector("#bcats .chip.on");
+    if (active) active.scrollIntoView({ inline: "center", block: "nearest" });
+    const key = `${b.cat || ""}|${b.place || ""}|${b.q}`;
+    if (b.items && b.key === key) boardList(); else refreshBoard();
+  };
+
+  SCREENS.listing = async ({ id }) => {
+    setHeader(bgColor());
+    loading(3);
+    let x;
+    try { x = await api(`/api/board/${id}`); } catch (e) { return failed(e, () => SCREENS.listing({ id })); }
+    if (!isTop("listing")) return;
+    const pics = x.photos.length
+      ? `<div class="gallery" id="gal">${x.photos.map((p) => `<img src="${esc(p)}" alt="">`).join("")}</div>${x.photos.length > 1 ? `<div class="dots" id="gdots">${x.photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`
+      : `<div class="gallery none" style="background:${CAT_BG[x.cat]}"><span>${CAT_EMOJI[x.cat]}</span></div>`;
+    let contact = "";
+    if (x.own) {
+      const st = x.status;
+      contact = `<div class="card"><div class="row2"><span class="pill ${st === "active" ? "open" : st === "expired" ? "hard" : "none"}">${esc(T(`app.bd.st.${st}`))}</span>
+          ${st === "active" ? `<span class="muted small">${esc(T("app.bd.days_left", { n: x.days_left }))}</span>` : ""}</div>
+        ${x.can_renew || st === "expired" ? `<button class="btn press" id="renew" style="margin-top:14px">${esc(T("app.bd.renew"))}</button>` : ""}
+        ${st === "active" ? `<button class="btn ghost press" id="close" style="margin-top:10px">${esc(T("app.bd.close"))}</button>` : ""}
+        <button class="btn danger press" id="del" style="margin-top:10px">${esc(T("app.bd.delete"))}</button></div>`;
+    } else if (x.contact) {
+      const c = x.contact;
+      contact = `<div class="bar-bottom duo">
+        ${c.phone ? `<a class="btn press" href="tel:${esc(c.phone)}">${ICON.phone}${esc(T("app.bd.call"))}</a>` : ""}
+        ${c.username ? `<a class="btn ${c.phone ? "ghost" : ""} press" data-tg="${esc(c.username)}" href="https://t.me/${esc(c.username)}">${ICON.chat}${esc(T("app.bd.write"))}</a>` : ""}</div>`;
+    } else {
+      contact = `<div class="card note">${ICON.lock}<span>${esc(T("app.bd.locked"))}</span></div>
+        <div class="bar-bottom"><button class="btn press" id="reg">${esc(T("app.bd.register"))}</button></div>`;
+    }
+    const letter = (x.author.name || "?").slice(0, 1).toUpperCase();
+    $view.innerHTML = `<div class="screen listing">${pics}
+      <div class="lhead"><div class="price">${esc(x.price_text)}</div><h1>${esc(x.title)}</h1>
+        <div class="muted small">${CAT_EMOJI[x.cat]} ${esc(T(`app.cat.${x.cat}`))} · ${esc(place(x.place))} · ${esc(x.ago)}</div></div>
+      ${x.text ? `<div class="ltext">${esc(x.text)}</div>` : ""}
+      <div class="card person"><span class="ava">${esc(letter)}</span><span class="grow"><b>${esc(x.author.name)}</b><br>
+        <span class="muted small">${esc(T("app.bd.author_since", { d: x.author.since }))}</span></span></div>
+      ${contact}
+      <div class="muted small" style="padding:4px 16px 0">${esc(T("app.bd.published_at", { d: x.date }))}</div>
+      ${x.own ? "" : `<button class="linkbtn press" id="cmp">${esc(T("app.bd.complain"))}</button>`}
+    </div>`;
+    const gal = document.getElementById("gal");
+    if (gal && document.getElementById("gdots")) gal.onscroll = () => {
+      const i = Math.round(gal.scrollLeft / gal.clientWidth);
+      document.querySelectorAll("#gdots i").forEach((d, k) => d.classList.toggle("on", k === i));
+    };
+    $view.querySelectorAll("[data-tg]").forEach((el) => {
+      el.onclick = (e) => { if (tg && tg.openTelegramLink) { e.preventDefault(); tg.openTelegramLink(`https://t.me/${el.dataset.tg}`); } };
+    });
+    const reg = document.getElementById("reg");
+    if (reg) reg.onclick = () => chooseRole("passenger", { screen: "listing", params: { id } });
+    const act = async (path, opts, confirmKey, doneKey, after) => {
+      if (confirmKey && !(await confirmBox(T(confirmKey)))) return;
+      try { await api(path, opts); haptic("ok"); toast(T(doneKey)); S.board && (S.board.items = null); after(); } catch (e) { toast(errorText(e)); }
+    };
+    const renew = document.getElementById("renew");
+    if (renew) renew.onclick = () => act(`/api/board/${id}/renew`, { method: "POST" }, null, "app.bd.renewed", () => SCREENS.listing({ id }));
+    const close = document.getElementById("close");
+    if (close) close.onclick = () => act(`/api/board/${id}/close`, { method: "POST" }, "app.bd.close_confirm", "app.bd.closed", () => SCREENS.listing({ id }));
+    const del = document.getElementById("del");
+    if (del) del.onclick = () => act(`/api/board/${id}`, { method: "DELETE" }, "app.bd.delete_confirm", "app.bd.deleted", back);
+    const cmp = document.getElementById("cmp");
+    if (cmp) cmp.onclick = () => {
+      const reasons = ["fraud", "spam", "other"];
+      sheet(`<h3>${esc(T("app.bd.complain_title"))}</h3>${reasons.map((r) => `<button class="opt" data-r="${r}">${esc(T(`cm.r.${r}`))}</button>`).join("")}`,
+        (panel) => panel.querySelectorAll("[data-r]").forEach((el) => {
+          el.onclick = async () => {
+            closeSheet();
+            try { await api(`/api/board/${id}/complain`, { method: "POST", body: { reason: el.dataset.r } }); haptic("ok"); toast(T("app.bd.complained")); } catch (e) { toast(errorText(e)); }
+          };
+        }));
+    };
+  };
+
+  // Фото уменьшаем на телефоне до 1280 px: меньше трафика в горах, а перекодирование убирает EXIF.
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url; });
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.82));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function uploadPhoto(blob) {
+    const res = await fetch("/api/photos", { method: "POST", body: blob,
+      headers: { "X-Init-Data": (tg && tg.initData) || "", "Content-Type": "image/jpeg" } });
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* пустой ответ */ }
+    if (!res.ok) { const e = new Error((data && data.error) || "net"); e.code = (data && data.error) || "net"; throw e; }
+    return data;
+  }
+
+  SCREENS.newListing = () => {
+    setHeader(bgColor());
+    if (!S.newListing) S.newListing = { category: null, title: "", text: "", price: "", currency: S.boot.me.currency, place: null, photos: [], show_phone: true, uploading: 0 };
+    const f = S.newListing;
+    const max = BOARD().max_photos;
+    $view.innerHTML = `<div class="screen">
+      <div class="top-title"><h1>${esc(T("app.bd.new_title"))}</h1></div>
+      <div class="label">${esc(T("app.bd.cat"))}</div>
+      <div class="chips wrap" style="padding:0 16px">${BOARD().categories.map((c) => `<button class="chip press ${f.category === c ? "on" : ""}" data-cat="${c}">${CAT_EMOJI[c]} ${esc(T(`app.cat.${c}`))}</button>`).join("")}</div>
+      <div class="form" style="margin-top:12px">
+        <label>${esc(T("app.bd.f.title"))}<input id="ltitle" maxlength="80" placeholder="${esc(T("app.bd.f.title_ph"))}" value="${esc(f.title)}"></label>
+        <label>${esc(T("app.bd.f.text"))}<textarea id="ltext" maxlength="1000" rows="5" placeholder="${esc(T("app.bd.f.text_ph"))}">${esc(f.text)}</textarea></label>
+      </div>
+      <div class="label">${esc(T("app.bd.f.photos"))}</div>
+      <div class="thumbs">${f.photos.map((p, i) => `<span class="thumb"><img src="${esc(p.url)}" alt=""><button class="rm press" data-rm="${i}" aria-label="delete">${ICON.x}</button></span>`).join("")}
+        ${"<span class=\"thumb busy\"><span class=\"skeleton\"></span></span>".repeat(f.uploading)}
+        ${f.photos.length + f.uploading < max ? `<label class="thumb add press">${ICON.plus}<input type="file" id="lfile" accept="image/*" ${max - f.photos.length - f.uploading > 1 ? "multiple" : ""} class="overlay-input"></label>` : ""}</div>
+      <div class="muted small" style="padding:6px 16px 0">${esc(T("app.bd.f.photos_hint", { n: max }))}</div>
+      <div class="card" style="margin-top:18px">
+        <button class="row2 press" id="lplace" style="width:100%;text-align:left"><b>${esc(T("app.bd.f.place"))}</b><span class="${f.place ? "" : "muted"}">${esc(f.place ? place(f.place) : "—")} ${ICON.chev}</span></button>
+        <div style="height:1px;background:var(--line);margin:14px 0"></div>
+        <div class="row2"><span><b>${esc(T("app.bd.f.price"))}</b><br><span class="muted small">${esc(T("app.bd.f.price_hint"))}</span></span>
+          <span class="price-in"><input id="lprice" inputmode="numeric" pattern="[0-9]*" placeholder="—" value="${esc(f.price)}">
+          <button class="cur press" id="lcur">${esc(T(`cur.${f.currency}`))}</button></span></div>
+        <div style="height:1px;background:var(--line);margin:14px 0"></div>
+        <label class="row2 toggle"><span><b>${esc(T("app.bd.f.show_phone"))}</b><br><span class="muted small">${esc(T("app.bd.f.show_phone_sub"))}</span></span>
+          <input type="checkbox" id="lphone" ${f.show_phone ? "checked" : ""}><span class="switch"></span></label>
+      </div>
+    </div>
+    <div class="bar-bottom"><button class="btn press" id="lpub">${esc(T("app.bd.publish"))}</button></div>`;
+    const keep = () => {
+      if (!document.getElementById("ltitle")) return;
+      f.title = document.getElementById("ltitle").value;
+      f.text = document.getElementById("ltext").value;
+      f.price = document.getElementById("lprice").value.replace(/\D/g, "");
+      f.show_phone = document.getElementById("lphone").checked;
+    };
+    const redraw = () => { if (isTop("newListing")) { keep(); SCREENS.newListing(); } };
+    $view.querySelectorAll("[data-cat]").forEach((el) => { el.onclick = () => { keep(); f.category = el.dataset.cat; haptic("light"); SCREENS.newListing(); }; });
+    $view.querySelectorAll("[data-rm]").forEach((el) => { el.onclick = () => { keep(); f.photos.splice(+el.dataset.rm, 1); SCREENS.newListing(); }; });
+    document.getElementById("lcur").onclick = () => {
+      keep(); const list = BOARD().currencies;
+      f.currency = list[(list.indexOf(f.currency) + 1) % list.length]; SCREENS.newListing();
+    };
+    document.getElementById("lplace").onclick = () => {
+      keep();
+      sheet(`<h3>${esc(T("app.bd.f.place"))}</h3>${BOARD().places.map((p) => `<button class="opt ${f.place === p ? "on" : ""}" data-p="${p}">${esc(place(p))}${f.place === p ? ICON.check : ""}</button>`).join("")}`,
+        (panel) => panel.querySelectorAll("[data-p]").forEach((el) => { el.onclick = () => { f.place = el.dataset.p; closeSheet(); SCREENS.newListing(); }; }));
+    };
+    const $file = document.getElementById("lfile");
+    if ($file) $file.onchange = async () => {
+      const files = Array.from($file.files || []).slice(0, max - f.photos.length - f.uploading);
+      if (!files.length) return;
+      keep();
+      f.uploading += files.length;
+      SCREENS.newListing();
+      for (const file of files) {
+        try {
+          const blob = await shrinkPhoto(file);
+          if (!blob) throw Object.assign(new Error("bad_photo"), { code: "bad_photo" });
+          f.photos.push(await uploadPhoto(blob));
+        } catch (e) { toast(e.code ? errorText(e) : T("app.err.bad_photo")); }
+        f.uploading--;
+        redraw();
+      }
+    };
+    const $pub = document.getElementById("lpub");
+    $pub.onclick = async () => {
+      keep();
+      if (f.uploading) return toast(T("app.bd.uploading"));
+      if (!f.category) return toast(T("app.bd.choose_cat"));
+      if (f.title.trim().length < 3) return toast(T("app.err.bad_title"));
+      if (!f.place) return toast(T("app.bd.choose_place"));
+      $pub.disabled = true;
+      try {
+        const r = await api("/api/board", { method: "POST", body: {
+          category: f.category, title: f.title, text: f.text, price: f.price ? +f.price : null, currency: f.currency,
+          place: f.place, show_phone: f.show_phone, photos: f.photos.map((p) => p.name) } });
+        haptic("ok");
+        toast(T("app.bd.published"));
+        S.newListing = null;
+        if (S.board) S.board.items = null;
+        reloadBoot().catch(() => {});
+        S.stack = S.stack.filter((s) => s.screen !== "newListing");
+        go("listing", { id: r.listing.id });
+      } catch (e) { $pub.disabled = false; toast(errorText(e)); }
+    };
+  };
+
+  function feedListing(x) {
+    const pic = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<span class="noph">${CAT_EMOJI[x.cat]}</span>`;
+    return `<button class="fcard flist press" data-listing="${x.id}"><span class="art" style="background:${CAT_BG[x.cat]}">${pic}</span>
+      <span class="body"><span class="price">${esc(x.price_text)}</span><span class="r">${esc(x.title)}</span>
+        <span class="muted small">${esc(place(x.place))} · ${esc(x.ago)}</span></span></button>`;
+  }
+
   // ---------- запуск ----------
   async function boot() {
     if (tg) {
@@ -1052,7 +1356,9 @@
       await reloadBoot();
       render();
       const q = new URLSearchParams(location.search);
-      if (acc().registered && q.get("screen") === "reviews") go("reviews");
+      if (q.get("screen") === "board") go("board");
+      else if (/^\d+$/.test(q.get("listing") || "")) go("listing", { id: +q.get("listing") });
+      else if (acc().registered && q.get("screen") === "reviews") go("reviews");
       else if (acc().registered && /^\d+$/.test(q.get("trip") || "")) go("trip", { id: +q.get("trip") });
     } catch (e) { failed(e, boot); }
   }

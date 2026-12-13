@@ -7,9 +7,10 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..backup import send_backup
-from ..channel import post_summary
+from ..board import CATEGORY_EMOJI
+from ..channel import channel_id, post_summary
 from ..i18n import t
-from ..models import Complaint, Parcel, RoadReport, Trip, User
+from ..models import Complaint, Listing, Parcel, RoadReport, Trip, User
 from ..notify import notify
 from ..places import COMPLAINT_REASONS
 from ..services import (
@@ -20,7 +21,7 @@ from ..ui import btn, cancel_row, kb, parcel_card, report_status, trip_card, use
 from .common import show
 
 router = Router(name="admin")
-OBJECT_TYPES = {"trip", "parcel", "report"}
+OBJECT_TYPES = {"trip", "parcel", "report", "listing"}
 
 
 # ---------- жалоба от пользователя ----------
@@ -61,6 +62,10 @@ async def describe_object(session: AsyncSession, obj_type: str, obj_id: int, lan
         return trip_card(lang, obj)
     if isinstance(obj, Parcel):
         return parcel_card(lang, obj)
+    if isinstance(obj, Listing):
+        price = "" if obj.price is None else f" · {obj.price} {t(lang, f'cur.{obj.currency}')}"
+        return (f"{CATEGORY_EMOJI[obj.category]} <b>{escape(obj.title)}</b>{price}\n"
+                f"{escape(obj.text[:300])}")
     if isinstance(obj, RoadReport):
         text = f"🛣 {t(lang, f'seg.{obj.segment}')}: {report_status(lang, obj)}"
         if obj.comment:
@@ -141,12 +146,13 @@ async def cmd_backup(message: Message, bot: Bot, lang: str, is_admin: bool,
 @router.message(Command("post"))
 async def cmd_post(message: Message, bot: Bot, session: AsyncSession, lang: str, is_admin: bool,
                    road_channel: str | None, channel_lang: str) -> None:
-    """Опубликовать сводку в канал сейчас — для проверки, что канал подключён."""
+    """Опубликовать сводку тракта в канал сейчас."""
     if not is_admin:
         return
-    if not road_channel:
+    channel = await channel_id(session, road_channel)
+    if not channel:
         return await message.answer(t(lang, "adm.post_none"))
-    result = await post_summary(bot, road_channel, channel_lang, session)
+    result = await post_summary(bot, channel, channel_lang, session)
     await message.answer(t(lang, f"adm.post_{result}"))
 
 

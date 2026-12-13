@@ -9,6 +9,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..i18n import LANGUAGES, all_variants, t
+from ..links import app_kb
 from ..models import User
 from ..places import CURRENCIES, ROAD_EMOJI, ROAD_STATUSES
 from ..services import count_open_parcels, count_upcoming_trips, is_stale, latest_reports
@@ -103,6 +104,22 @@ DEEP_LINKS = {"road": _open_road, "report": _open_road, "new_trip": _new_trip,
               "parcels": _parcels, "my": _my}
 
 
+async def open_app(message: Message, lang: str, args: str) -> bool:
+    """Ссылки из канала: там кнопки приложения не работают, поэтому бот присылает свою."""
+    if args == "app":
+        markup = app_kb(t(lang, "btn.open_app"))
+    elif args == "board":
+        markup = app_kb(t(lang, "btn.open_board"), screen="board")
+    elif args.startswith("l_") and args[2:].isdigit():
+        markup = app_kb(t(lang, "btn.open_listing"), listing=args[2:])
+    else:
+        return False
+    if markup is None:  # приложение не настроено
+        return False
+    await message.answer(t(lang, "start.open_app"), reply_markup=markup)
+    return True
+
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
                     session: AsyncSession, user: User, lang: str) -> None:
@@ -112,6 +129,8 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
         return
     if command.args in DEEP_LINKS:  # ссылки из канала и из Mini App
         await DEEP_LINKS[command.args](message, state, session, lang)
+        return
+    if command.args and await open_app(message, lang, command.args):
         return
     await send_menu(message, session, user, lang)
 

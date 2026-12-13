@@ -1,13 +1,16 @@
-"""Канал «Статус тракта».
+"""Свой канал проекта (полезный канал).
 
+Канал подключает админ командой /channel прямо из бота (или ROAD_CHANNEL в .env).
 Бот публикует в канал:
-- короткий пост, когда обстановка на участке изменилась (не на каждый одинаковый отчёт);
-- одну утреннюю сводку в 07:00 по Душанбе, если за сутки были отчёты.
-Больше ничего: никаких рекламных и массовых рассылок.
+- посты админа (/news) и статус рейса в Хорог (/flight) — после предпросмотра;
+- вечернюю сводку новых объявлений в 19:00, если за день они были (/digest off — выключить);
+- статус тракта: пост при изменении на участке и утреннюю сводку в 07:00, если были отчёты.
+Подписчики сами подписались на канал; личных массовых рассылок бот не делает.
 """
 
 import asyncio
 import logging
+from datetime import timedelta
 from html import escape
 
 from aiogram import Bot
@@ -16,21 +19,39 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .backup import seconds_until
+from .board import CATEGORY_EMOJI, count_new_listings, get_setting, new_listings
 from .i18n import t
 from .models import RoadReport
 from .places import ROAD_EMOJI
 from .roadmap import map_lines
-from .services import is_stale, latest_reports
+from .services import count_upcoming_trips, is_stale, latest_reports
 from .timeutil import local_now
+from .ui import fmt_price
 
 log = logging.getLogger(__name__)
 SUMMARY_HOUR = 7  # 07:00 по Душанбе, до выезда утренних машин
+DIGEST_HOUR = 19  # вечером, когда люди листают телефон
+DIGEST_ITEMS = 8
+
+
+async def channel_id(session: AsyncSession, fallback: str | None) -> str | None:
+    """Канал из настроек (команда /channel) или из .env."""
+    return await get_setting(session, "channel") or fallback
+
+
+async def link_kb(bot: Bot, text: str, start: str) -> InlineKeyboardMarkup:
+    """В канале кнопки приложения не работают — ведём в бот, он откроет приложение."""
+    me = await bot.me()
+    url = f"https://t.me/{me.username}?start={start}"
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=text, url=url)]])
 
 
 async def open_bot_kb(bot: Bot, lang: str) -> InlineKeyboardMarkup:
-    me = await bot.me()
-    url = f"https://t.me/{me.username}?start=road"
-    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t(lang, "ch.btn"), url=url)]])
+    return await link_kb(bot, t(lang, "ch.btn"), "road")
+
+
+async def open_app_kb(bot: Bot, lang: str) -> InlineKeyboardMarkup:
+    return await link_kb(bot, t(lang, "ch.open_app"), "app")
 
 
 def update_text(lang: str, r: RoadReport) -> str:
@@ -78,11 +99,59 @@ async def post_summary(bot: Bot, channel: str, lang: str, session: AsyncSession)
         return "error"
 
 
-async def summary_loop(bot: Bot, channel: str, lang: str, sessionmaker: async_sessionmaker) -> None:
+async def summary_loop(bot: Bot, fallback: str | None, lang: str, sessionmaker: async_sessionmaker) -> None:
     while True:
         await asyncio.sleep(seconds_until(SUMMARY_HOUR))
         try:
             async with sessionmaker() as session:
-                await post_summary(bot, channel, lang, session)
+                channel = await channel_id(session, fallback)
+                if channel:
+                    await post_summary(bot, channel, lang, session)
         except Exception:  # сводка не должна ронять бота
             log.exception("channel summary loop failed")
+
+
+# ---------- сводка объявлений ----------
+
+async def digest_text(session: AsyncSession, lang: str, now) -> str | None:
+    """Новые объявления за сутки и сколько поездок впереди. None — если объявлений не было."""
+    since = now - timedelta(days=1)
+    items = await new_listings(session, since, now, DIGEST_ITEMS)
+    if not items:
+        return None
+    total = await count_new_listings(session, since, now)
+    lines = [t(lang, "ch.digest", n=total), ""]
+    for x in items:
+        price = t(lang, "ch.price_free") if x.price is None else fmt_price(lang, x.price, x.currency)
+        lines.append(f"{CATEGORY_EMOJI[x.category]} {escape(x.title)} · {t(lang, f'place.{x.place}')} · {price}")
+    if total > len(items):
+        lines.append(t(lang, "ch.digest_more", n=total - len(items)))
+    trips = await count_upcoming_trips(session, now)
+    if trips:
+        lines += ["", t(lang, "ch.digest_trips", n=trips)]
+    return "\n".join(lines)
+
+
+async def post_digest(bot: Bot, channel: str, lang: str, session: AsyncSession) -> str:
+    """'ok' | 'empty' | 'error'."""
+    text = await digest_text(session, lang, local_now())
+    if text is None:
+        return "empty"
+    try:
+        await bot.send_message(channel, text, reply_markup=await link_kb(bot, t(lang, "ch.open_board"), "board"))
+        return "ok"
+    except TelegramAPIError as e:
+        log.warning("channel digest failed channel=%s: %s", channel, e)
+        return "error"
+
+
+async def digest_loop(bot: Bot, fallback: str | None, lang: str, sessionmaker: async_sessionmaker) -> None:
+    while True:
+        await asyncio.sleep(seconds_until(DIGEST_HOUR))
+        try:
+            async with sessionmaker() as session:
+                channel = await channel_id(session, fallback)
+                if channel and await get_setting(session, "digest") != "off":
+                    await post_digest(bot, channel, lang, session)
+        except Exception:  # сводка не должна ронять бота
+            log.exception("channel digest loop failed")

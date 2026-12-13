@@ -311,3 +311,51 @@ h2 { font-size: 20px; letter-spacing: -.3px; margin: 26px 16px 12px; }
   background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 70%); }
 .welcome .hero { padding-top: 14px; }
 .welcome .logo { border-radius: 50%; }
+
+/* ---------- доска объявлений ---------- */
+.search-in { display: flex; align-items: center; gap: 10px; margin: 14px 16px 12px; height: 50px; padding: 0 16px; border-radius: 16px; background: var(--card); color: var(--muted); }
+.search-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--text); -webkit-appearance: none; appearance: none; }
+.search-in input::placeholder { color: var(--grey); }
+.chip .cn { color: var(--muted); font-weight: 600; }
+.chip.on .cn { color: rgba(255,255,255,.65); }
+.chip.sm { padding: 8px 14px 8px 10px; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+.chip.on svg path { fill: rgba(255,255,255,.7); }
+.bgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 10px; }
+.lcard { display: flex; flex-direction: column; text-align: left; border-radius: 20px; background: var(--card); overflow: hidden; min-width: 0; }
+.lcard .pic, .flist .art { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; width: 100%; overflow: hidden; }
+.lcard .pic img, .flist .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.noph { font-size: 44px; }
+.lcard .cnt { position: absolute; right: 8px; bottom: 8px; background: rgba(11,21,36,.6); color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 2px 7px; }
+.lcard .body { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; min-width: 0; }
+.lcard .price, .flist .price { font-weight: 800; font-size: 17px; letter-spacing: -.3px; }
+.lcard .ttl, .flist .r { font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.flist .art { aspect-ratio: 4 / 3; }
+
+.listing .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 4 / 3; background: var(--card); }
+.listing .gallery::-webkit-scrollbar { display: none; }
+.listing .gallery img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
+.listing .gallery.none { display: grid; place-items: center; aspect-ratio: 16 / 9; font-size: 72px; }
+.listing .dots { margin-top: 10px; }
+.lhead { padding: 16px 16px 6px; }
+.lhead .price { font-family: var(--font-display); font-size: 28px; font-weight: 800; letter-spacing: -.8px; }
+.lhead h1 { font-size: 20px; line-height: 1.25; margin: 4px 0 8px; font-weight: 650; letter-spacing: -.3px; }
+.ltext { padding: 6px 16px 16px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card.person { display: flex; align-items: center; gap: 12px; }
+.bar-bottom.duo { display: flex; gap: 10px; }
+.bar-bottom.duo .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+
+.form textarea { border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); padding: 14px 16px;
+  font: inherit; font-size: 17px; resize: vertical; min-height: 120px; outline: 0; }
+.form textarea:focus { border-color: var(--brand); }
+.form textarea::placeholder { color: var(--grey); }
+.thumbs { display: flex; gap: 10px; padding: 0 16px; flex-wrap: wrap; }
+.thumb { position: relative; width: 92px; height: 92px; border-radius: 16px; background: var(--card); overflow: hidden; display: grid; place-items: center; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb .skeleton { position: absolute; inset: 0; margin: 0; height: auto; border-radius: 0; }
+.thumb.add { border: 2px dashed var(--line); color: var(--brand-ink); }
+.thumb .rm { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; background: rgba(11,21,36,.65); color: #fff; display: grid; place-items: center; }
+.thumb .rm svg { width: 14px; height: 14px; }
+.cur { height: 44px; padding: 0 12px; border-radius: 12px; background: var(--bg); font-weight: 700; color: var(--brand-ink); }
+.mthumb { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+.mthumb img { width: 100%; height: 100%; object-fit: cover; }
+.card .btn.ghost { background: #fff; }

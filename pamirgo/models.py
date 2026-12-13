@@ -177,3 +177,42 @@ class Notice(Base):
     ref_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Listing(Base):
+    """Объявление на доске: жильё, продам/куплю, работа, услуги. Живёт 30 дней, автор может продлить."""
+    __tablename__ = "listings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category: Mapped[str] = mapped_column(String(16), index=True)
+    place: Mapped[str] = mapped_column(String(32), index=True)
+    title: Mapped[str] = mapped_column(String(80))
+    text: Mapped[str] = mapped_column(String(1000), default="")
+    # Заголовок и текст в нижнем регистре: SQLite не умеет lower() для кириллицы.
+    search: Mapped[str] = mapped_column(String(1100), default="")
+    price: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None — «договорная»
+    currency: Mapped[str] = mapped_column(String(3), default="TJS")
+    show_phone: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)  # active/closed/deleted/removed
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class Photo(Base):
+    """Фото объявления: файл в папке media рядом с базой. Метаданные (геометка) вырезаются при загрузке."""
+    __tablename__ = "photos"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    listing_id: Mapped[int | None] = mapped_column(ForeignKey("listings.id"), nullable=True, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class Setting(Base):
+    """Настройки, которые админ меняет из бота с телефона (например, канал)."""
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(32), primary_key=True)
+    value: Mapped[str] = mapped_column(String(256))

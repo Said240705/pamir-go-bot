@@ -26,7 +26,7 @@ from .auth import check_init_data
 log = logging.getLogger(__name__)
 PAGE = 20
 # Ключи переводов, которые нужны приложению целиком.
-STRING_PREFIXES = ("app.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.", "cur.")
+STRING_PREFIXES = ("app.", "cm.r.", "place.", "seg.", "road.word.", "road.status.", "bk.err.", "bk.status.", "cur.")
 
 BOT = web.AppKey("bot", Bot)
 TOKEN = web.AppKey("token", str)
@@ -131,6 +131,7 @@ def strings(lang: str) -> dict:
 # ---------- обработчики ----------
 
 async def bootstrap(request: web.Request) -> web.Response:
+    from .api_board import board_boot  # api_board импортирует этот модуль
     session: AsyncSession = request[SESSION]
     user: User = request[USER]
     lang = request[LANG]
@@ -151,6 +152,7 @@ async def bootstrap(request: web.Request) -> web.Response:
                   "parcels": await count_open_parcels(session, now.date())},
         "upcoming": await trips_json(session, lang, await upcoming_trips(session, now), now.date()),
         "to_review": len(await pending_reviews(session, user.id, now)),
+        "board": await board_boot(session, lang, now),
     })
 
 

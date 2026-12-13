@@ -362,7 +362,7 @@ async def test_no_channel_configured(h):
     await report(h, ADMIN, "rushan_khorog", "closed")
     assert all(isinstance(c.chat_id, int) for c in h.outgoing())
     out = await h.send(ADMIN, "/post")
-    assert "ROAD_CHANNEL" in out[-1].text
+    assert "/channel" in out[-1].text
 
 
 async def test_summary_skipped_without_fresh_reports(h):
