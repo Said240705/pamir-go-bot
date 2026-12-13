@@ -11,7 +11,7 @@ body { margin: 0; }
   background: radial-gradient(circle, rgba(18,194,176,.22) 0%, rgba(18,194,176,0) 65%); }
 .mtn { position: absolute; left: 0; bottom: 0; }
 .brand { position: absolute; left: 72px; top: 64px; display: flex; align-items: center; gap: 16px; }
-.tile { width: 56px; height: 56px; border-radius: 15px; background: #12C2B0; display: flex; align-items: center; justify-content: center; }
+.tile { width: 56px; height: 56px; border-radius: 15px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .brand span { font-family: InterX; font-size: 30px; letter-spacing: -.8px; }
 .live { position: absolute; left: 72px; top: 160px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px;
   border-radius: 999px; background: rgba(18,194,176,.14); color: #5EE3D4; font-family: InterS; font-size: 19px; letter-spacing: .4px; }
@@ -43,7 +43,16 @@ h1 em { font-style: normal; color: #12C2B0; }
   </svg>
 
   <div class="brand">
-    <div class="tile"><svg width="24" height="37" viewBox="30 18 42 64"><path fill="#0B1524" fill-rule="evenodd" d="M30 50 L51 18 L72 50 A21 21 0 0 1 30 50 Z M53.5 42.5 a8 8 0 1 0 0 16 a8 8 0 1 0 0 -16 Z"/><path fill="#0B1524" d="M30 50 L45 27.1 L45 82 L30 82 Z"/></svg></div>
+    <div class="tile"><svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="t11" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A7DFF"/><stop offset=".55" stop-color="#12C2B0"/><stop offset="1" stop-color="#5CFFC8"/></linearGradient>
+<radialGradient id="t12" cx=".8" cy=".1" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="t13" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#06306B" flood-opacity=".4"/></filter>
+<clipPath id="t14"><circle cx="262" cy="232" r="62"/></clipPath></defs>
+<rect width="512" height="512" rx="112" fill="url(#t11)"/><rect width="512" height="512" rx="112" fill="url(#t12)"/>
+<g filter="url(#t13)"><path d="M180 408V244" stroke="#fff" stroke-width="66" stroke-linecap="round" fill="none"/>
+<circle cx="262" cy="232" r="114" fill="#fff"/><circle cx="262" cy="232" r="62" fill="#0B1524"/>
+<g clip-path="url(#t14)"><path d="M196 300 244 214 268 248 292 200 334 300Z" fill="url(#t11)"/>
+<path d="M292 200 305 224 296 221 290 228 284 221 278 223Z M244 214 254 232 247 229 242 235 237 230Z" fill="#fff"/></g></g></svg></div>
     <span>pamir go</span>
   </div>
   <div class="live"><i></i>LIVE · ОТ ВОДИТЕЛЕЙ И ЖИТЕЛЕЙ</div>
