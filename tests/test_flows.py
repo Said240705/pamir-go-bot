@@ -5,6 +5,7 @@ import itertools
 from datetime import datetime
 
 import pytest
+import pytest_asyncio
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import (
@@ -90,8 +91,17 @@ class Harness:
         return [b.callback_data for row in markup.inline_keyboard for b in row]
 
 
-@pytest.fixture(params=[None])
-def h(sessionmaker, request):
+async def enable_sections(sessionmaker):
+    """Старые сценарии бота (поездки, посылки, тракт) — с включёнными разделами, как после /features."""
+    from pamirgo.board import set_feature
+    async with sessionmaker() as s, s.begin():
+        await set_feature(s, "rides", True)
+        await set_feature(s, "parcels", True)
+
+
+@pytest_asyncio.fixture(params=[None])
+async def h(sessionmaker, request):
+    await enable_sections(sessionmaker)
     harness = Harness(sessionmaker, request.param)
     yield harness
     # роутеры модулей — синглтоны; отцепляем их, чтобы следующий тест собрал Dispatcher заново

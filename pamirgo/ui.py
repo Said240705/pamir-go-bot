@@ -29,7 +29,9 @@ def fmt_time(d: datetime) -> str:
 
 
 def fmt_price(lang: str, price: int, currency: str) -> str:
-    return f"{price} {t(lang, f'cur.{currency}')}"
+    # 185 000 — разряды через неразрывный пробел; четырёхзначные (1500) пишутся слитно
+    number = f"{price:,}".replace(",", "\u00a0") if price >= 10_000 else str(price)
+    return f"{number} {t(lang, f'cur.{currency}')}"
 
 
 def user_link(user: User) -> str:

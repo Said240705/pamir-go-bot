@@ -194,9 +194,21 @@ class Listing(Base):
     price: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None — «договорная»
     currency: Mapped[str] = mapped_column(String(3), default="TJS")
     show_phone: Mapped[bool] = mapped_column(Boolean, default=True)
-    status: Mapped[str] = mapped_column(String(16), default="active", index=True)  # active/closed/deleted/removed
+    # draft — черновик модератора; pending — ждёт проверки; active/closed/deleted/removed
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # Поля ниже добавлены позже: в старой базе их добавляет db.ensure_columns, поэтому все — nullable.
+    subcat: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    district: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    attrs: Mapped[str | None] = mapped_column(String(500), nullable=True)  # JSON: комнаты, год, марка…
+    contact_name: Mapped[str | None] = mapped_column(String(64), nullable=True)   # объявление за другого
+    contact_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    by_mod: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    views: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    contacts: Mapped[int | None] = mapped_column(Integer, nullable=True)  # сколько раз открыли контакт
+    bumped_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Photo(Base):
@@ -216,3 +228,20 @@ class Setting(Base):
 
     key: Mapped[str] = mapped_column(String(32), primary_key=True)
     value: Mapped[str] = mapped_column(String(256))
+
+
+class Favorite(Base):
+    """Избранное: сердечко на объявлении."""
+    __tablename__ = "favorites"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"), primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
+
+
+class ListingView(Base):
+    """Кто уже смотрел объявление — счётчик просмотров считает человека один раз."""
+    __tablename__ = "listing_views"
+
+    listing_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

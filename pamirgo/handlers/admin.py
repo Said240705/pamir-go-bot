@@ -7,6 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..backup import send_backup
+from ..board_events import staff_ids
 from ..board import CATEGORY_EMOJI
 from ..channel import channel_id, post_summary
 from ..i18n import t
@@ -46,7 +47,7 @@ async def complain_reason(cb: CallbackQuery, session: AsyncSession, bot: Bot, us
                                 object_id=int(obj_id), reason=reason)
     except ServiceError as e:
         return await cb.answer(t(lang, f"cm.err.{e.code}"), show_alert=True)
-    for admin_id in admin_ids:
+    for admin_id in await staff_ids(session, admin_ids):
         admin = await session.get(User, admin_id)
         al = (admin and admin.lang) or "ru"
         text, markup = await complaint_message(session, c, al)
@@ -93,8 +94,8 @@ async def complaint_message(session: AsyncSession, c: Complaint, lang: str):
 # ---------- команды админа ----------
 
 @router.message(Command("admin"))
-async def cmd_admin(message: Message, session: AsyncSession, lang: str, is_admin: bool) -> None:
-    if not is_admin:
+async def cmd_admin(message: Message, session: AsyncSession, lang: str, is_mod: bool) -> None:
+    if not is_mod:
         return
     complaints = await open_complaints(session)
     if not complaints:
@@ -105,8 +106,8 @@ async def cmd_admin(message: Message, session: AsyncSession, lang: str, is_admin
 
 
 @router.callback_query(F.data.startswith("adm:"))
-async def admin_action(cb: CallbackQuery, session: AsyncSession, lang: str, is_admin: bool) -> None:
-    if not is_admin:
+async def admin_action(cb: CallbackQuery, session: AsyncSession, lang: str, is_mod: bool) -> None:
+    if not is_mod:
         return await cb.answer()
     _, cid, action = cb.data.split(":")
     if action not in ("ban", "delete", "dismiss"):

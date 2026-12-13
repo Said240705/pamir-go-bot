@@ -64,8 +64,8 @@ async def main() -> None:
     set_app_url(config.webapp_url)
     db_path = sqlite_path(config.database_url)
     sessionmaker = make_sessionmaker(engine)
-    dp = make_dispatcher(sessionmaker, config.admin_ids, db_path, config.road_channel, config.channel_lang)
     media = media_dir(db_path)
+    dp = make_dispatcher(sessionmaker, config.admin_ids, db_path, config.road_channel, config.channel_lang, media)
     web_runner = await start_web_server(config, sessionmaker, bot, media)
     tasks: list[asyncio.Task] = []
     try:

@@ -5,6 +5,7 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from .i18n import DEFAULT_LANG, t
+from .board import moderator_ids
 from .services import get_or_create_user
 
 
@@ -37,5 +38,6 @@ class DbUserMiddleware(BaseMiddleware):
                     elif isinstance(event, CallbackQuery):
                         await event.answer(t(lang, "banned"), show_alert=True)
                     return None
-                data.update(session=session, user=user, lang=lang, is_admin=is_admin)
+                is_mod = is_admin or tg_user.id in await moderator_ids(session)
+                data.update(session=session, user=user, lang=lang, is_admin=is_admin, is_mod=is_mod)
                 return await handler(event, data)

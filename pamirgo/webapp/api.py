@@ -131,7 +131,7 @@ def strings(lang: str) -> dict:
 # ---------- обработчики ----------
 
 async def bootstrap(request: web.Request) -> web.Response:
-    from .api_board import board_boot  # api_board импортирует этот модуль
+    from .api_board import ADMINS, board_boot  # api_board импортирует этот модуль
     session: AsyncSession = request[SESSION]
     user: User = request[USER]
     lang = request[LANG]
@@ -152,7 +152,7 @@ async def bootstrap(request: web.Request) -> web.Response:
                   "parcels": await count_open_parcels(session, now.date())},
         "upcoming": await trips_json(session, lang, await upcoming_trips(session, now), now.date()),
         "to_review": len(await pending_reviews(session, user.id, now)),
-        "board": await board_boot(session, lang, now),
+        "board": await board_boot(session, lang, now, user.id, request.app[ADMINS]),
     })
 
 

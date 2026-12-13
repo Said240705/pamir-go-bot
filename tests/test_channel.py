@@ -154,5 +154,5 @@ async def test_links_from_channel_open_app(ch):
     assert out[-1].reply_markup.inline_keyboard[0][0].web_app.url == "https://pamirgo.example/?listing=42"
     out = await ch.send(PASSENGER, "/start app")
     assert out[-1].reply_markup.inline_keyboard[0][0].web_app.url == "https://pamirgo.example/"
-    out = await ch.send(PASSENGER, "/start l_abc")      # мусор — обычное меню
-    assert not hasattr(out[-1].reply_markup, "inline_keyboard")
+    out = await ch.send(PASSENGER, "/start l_abc")      # мусор — обычное приветствие с кнопкой приложения
+    assert "объявления" in out[-1].text and out[-1].reply_markup.inline_keyboard[0][0].web_app

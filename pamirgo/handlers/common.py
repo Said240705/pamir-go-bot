@@ -76,6 +76,9 @@ async def home_text(session: AsyncSession, user: User, lang: str) -> str:
 
 
 async def send_menu(message: Message, session: AsyncSession, user: User, lang: str) -> None:
+    from .launch import launch_mode, send_launch
+    if await launch_mode(session):
+        return await send_launch(message, lang)
     await message.answer(await home_text(session, user, lang), reply_markup=main_menu(lang))
 
 
@@ -98,6 +101,11 @@ async def _parcels(message: Message, state: FSMContext, session: AsyncSession, l
 async def _my(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
     from .my import my_menu
     await my_menu(message, state, lang)
+
+
+async def _launch(session: AsyncSession) -> bool:
+    from .launch import launch_mode
+    return await launch_mode(session)
 
 
 DEEP_LINKS = {"road": _open_road, "report": _open_road, "new_trip": _new_trip,
@@ -127,6 +135,8 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
     if user.lang is None:
         await message.answer(t(lang, "lang.choose"), reply_markup=lang_kb())
         return
+    if command.args in DEEP_LINKS and await _launch(session):  # раздел ещё «скоро»
+        return await send_menu(message, session, user, lang)
     if command.args in DEEP_LINKS:  # ссылки из канала и из Mini App
         await DEEP_LINKS[command.args](message, state, session, lang)
         return
